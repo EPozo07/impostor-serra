@@ -8,13 +8,59 @@
 }
 
 body {
-  background: linear-gradient(180deg, #0b1d2e 0%, #183a54 65%, #dce8ef 100%);
+  position: relative;
+  overflow-x: hidden;
   min-height: 100dvh;
-  color: #ffffff;
+  color: #fffdf7;
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 14px;
+  /* Noche invernal navideña con luz cálida de árbol/velas abajo */
+  background:
+    radial-gradient(circle at 15% 10%, rgba(255, 213, 79, 0.16), transparent 35%),
+    radial-gradient(circle at 85% 18%, rgba(229, 57, 53, 0.22), transparent 38%),
+    radial-gradient(circle at 50% 100%, rgba(255, 248, 225, 0.35), transparent 55%),
+    linear-gradient(180deg, #071926 0%, #103247 58%, #1d4e3e 100%);
+}
+
+/* Nieve cayendo en CSS puro sin depender de archivos extra */
+body::before,
+body::after {
+  content: "❄   ✦   ❅   ❄   ✦   ❅   ❄   ✦";
+  position: fixed;
+  top: -12%;
+  left: -5%;
+  width: 110%;
+  font-size: 1.15rem;
+  letter-spacing: 14px;
+  color: rgba(255, 255, 255, 0.45);
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+  pointer-events: none;
+  z-index: 0;
+  white-space: nowrap;
+  animation: caerNieve 11s linear infinite;
+}
+
+body::after {
+  content: "❅   ❄   ✦   ❅   ❄   ✦   ❅   ❄";
+  font-size: 0.95rem;
+  letter-spacing: 18px;
+  color: rgba(255, 244, 214, 0.35);
+  animation: caerNieve 16s linear infinite;
+  animation-delay: -6s;
+}
+
+@keyframes caerNieve {
+  0% {
+    transform: translateY(-10vh) translateX(0);
+  }
+  50% {
+    transform: translateY(50vh) translateX(12px);
+  }
+  100% {
+    transform: translateY(110vh) translateX(-10px);
+  }
 }
 
 /* Clase usada por app.js para ocultar/mostrar vistas */
@@ -22,37 +68,57 @@ body {
   display: none !important;
 }
 
-/* Cabecera y botón oculto de administrador (?admin=1) */
+/* Cabecera con aire de portal navideño */
 .cabecera {
+  position: relative;
+  z-index: 1;
   text-align: center;
   margin-bottom: 14px;
   width: 100%;
   max-width: 420px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(12, 28, 40, 0.78);
+  border: 2px solid rgba(255, 213, 79, 0.55);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 
 .cabecera h1 {
   font-size: 1.5rem;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  color: #fff8e1;
+  text-shadow: 0 2px 8px rgba(198, 40, 40, 0.85);
+}
+
+.cabecera h1::before {
+  content: "🎄 ";
+}
+
+.cabecera h1::after {
+  content: " 🎄";
 }
 
 .marca {
   font-size: 0.85rem;
   color: #ffd54f;
-  font-weight: 600;
+  font-weight: 700;
+  margin-top: 2px;
+  letter-spacing: 0.4px;
 }
 
 .btn-reset {
-  margin-top: 8px;
-  background: #ff9800;
-  color: #000000;
+  margin-top: 10px;
+  background: linear-gradient(180deg, #ffb300, #ef6c00);
+  color: #1b1b1b;
   padding: 8px 12px;
   font-size: 0.85rem;
-  border-radius: 8px;
-  font-weight: 700;
+  border-radius: 10px;
+  font-weight: 800;
 }
 
 /* Contenedor principal centrado en ancho de móvil */
 .contenedor-movil {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 420px;
   flex: 1;
@@ -61,46 +127,75 @@ body {
   justify-content: center;
 }
 
-/* Tarjeta base de cada pantalla */
+/* Tarjeta principal con franja superior de luces/guirnalda navideña */
 .tarjeta {
-  background: rgba(18, 34, 50, 0.95);
-  border: 4px solid #c62828;
-  border-radius: 20px;
-  padding: 22px 18px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(20, 46, 39, 0.96) 0%, rgba(15, 31, 46, 0.97) 100%);
+  border: 3px solid #d32f2f;
+  outline: 2px solid rgba(255, 213, 79, 0.45);
+  border-radius: 22px;
+  padding: 24px 18px 20px;
+  box-shadow:
+    0 14px 30px rgba(0, 0, 0, 0.6),
+    inset 0 0 24px rgba(255, 213, 79, 0.08);
   text-align: center;
+}
+
+/* Luces navideñas en el borde superior de cada tarjeta */
+.tarjeta::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 7px;
+  background: repeating-linear-gradient(
+    90deg,
+    #ff5252 0px,
+    #ff5252 14px,
+    #ffd54f 14px,
+    #ffd54f 28px,
+    #66bb6a 28px,
+    #66bb6a 42px,
+    #4fc3f7 42px,
+    #4fc3f7 56px
+  );
 }
 
 h2 {
   font-size: 1.4rem;
   color: #ffd54f;
   margin-bottom: 8px;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
 }
 
 .subtitulo,
 .instrucciones {
   font-size: 0.95rem;
-  color: #cfd8dc;
+  color: #e0ece8;
   margin-bottom: 16px;
   line-height: 1.4;
 }
 
-/* Campos de texto (nombre y palabra secreta) */
+/* Campos de texto */
 input[type="text"] {
   width: 100%;
   padding: 15px;
   border-radius: 12px;
-  border: 2px solid #90a4ae;
+  border: 2px solid #ffd54f;
   font-size: 1.1rem;
   margin-bottom: 14px;
   text-align: center;
   outline: none;
-  background-color: #ffffff;
-  color: #102027;
+  background-color: #fffdf7;
+  color: #10252b;
+  font-weight: 600;
 }
 
 input[type="text"]:focus {
-  border-color: #ffd54f;
+  border-color: #66bb6a;
+  box-shadow: 0 0 0 3px rgba(102, 187, 106, 0.35);
 }
 
 .input-mayus {
@@ -109,17 +204,18 @@ input[type="text"]:focus {
   letter-spacing: 1px;
 }
 
-/* Botones táctiles grandes para el pulgar */
+/* Botones táctiles grandes navideños */
 button {
   width: 100%;
   padding: 16px;
-  border: none;
+  border: 2px solid rgba(255, 255, 255, 0.22);
   border-radius: 14px;
   font-size: 1.1rem;
-  font-weight: 700;
+  font-weight: 800;
   color: #ffffff;
   cursor: pointer;
-  transition: transform 0.1s, opacity 0.2s;
+  letter-spacing: 0.3px;
+  transition: transform 0.1s, opacity 0.2s, filter 0.2s;
 }
 
 button:active {
@@ -132,18 +228,18 @@ button:disabled {
 }
 
 .btn-azul {
-  background: linear-gradient(180deg, #1e88e5, #1565c0);
-  box-shadow: 0 4px 0 #0d47a1;
+  background: linear-gradient(180deg, #2980b9, #164a73);
+  box-shadow: 0 4px 0 #0d2e47;
 }
 
 .btn-verde {
-  background: linear-gradient(180deg, #43a047, #2e7d32);
-  box-shadow: 0 4px 0 #1b5e20;
+  background: linear-gradient(180deg, #2e8b57, #1b5e38);
+  box-shadow: 0 4px 0 #0f3820;
 }
 
 .btn-rojo {
-  background: linear-gradient(180deg, #e53935, #b71c1c);
-  box-shadow: 0 4px 0 #7f0000;
+  background: linear-gradient(180deg, #d32f2f, #8e1616);
+  box-shadow: 0 4px 0 #570a0a;
 }
 
 /* Lista de jugadores en el Lobby */
@@ -155,7 +251,8 @@ button:disabled {
 }
 
 .lista-jugadores li {
-  background: rgba(255, 255, 255, 0.1);
+  background: linear-gradient(90deg, rgba(46, 125, 50, 0.22), rgba(198, 40, 40, 0.18));
+  border: 1px solid rgba(255, 213, 79, 0.35);
   padding: 12px 14px;
   border-radius: 12px;
   margin-bottom: 8px;
@@ -163,22 +260,24 @@ button:disabled {
   justify-content: space-between;
   align-items: center;
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 
-/* Caja de palabra secreta o aviso de Impostor */
+/* Tarjeta pergamino/regalo para palabra secreta o alerta del impostor */
 .caja-secreta {
-  background: #fff8e1;
-  color: #212121;
+  background: linear-gradient(180deg, #fffdf5 0%, #fff1c9 100%);
+  color: #1f2924;
   border-radius: 16px;
   padding: 22px 14px;
   margin: 14px 0 18px;
-  border: 3px dashed #ffb300;
+  border: 3px dashed #2e7d32;
+  box-shadow: inset 0 0 0 2px #ffd54f;
 }
 
 .caja-secreta.impostor {
-  background: #ffebee;
-  border-color: #c62828;
+  background: linear-gradient(180deg, #ffebee 0%, #ffcdd2 100%);
+  border: 3px dashed #c62828;
+  box-shadow: inset 0 0 0 2px #ef9a9a;
 }
 
 .palabra-grande {
@@ -193,7 +292,7 @@ button:disabled {
   color: #b71c1c;
 }
 
-/* Cuadrícula de votación estilo madera navideña */
+/* Cuadrícula de votación estilo tablilla de madera navideña */
 .grid-votos {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -202,36 +301,57 @@ button:disabled {
 }
 
 .opcion-voto {
-  background: #d7ccc8;
-  color: #3e2723;
-  border: 3px solid #8d6e63;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(93, 64, 55, 0.12) 0px,
+      rgba(93, 64, 55, 0.12) 4px,
+      transparent 4px,
+      transparent 10px
+    ),
+    linear-gradient(180deg, #a16e4b 0%, #7c4d2b 100%);
+  color: #fff8e7;
+  border: 3px solid #4e2f18;
   border-radius: 14px;
   padding: 14px 10px;
-  font-weight: 700;
+  font-weight: 800;
   font-size: 0.95rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   cursor: pointer;
+  box-shadow: 0 4px 0 #3b2210;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
 }
 
 .opcion-voto.seleccionado {
-  background: #fff59d;
+  background: linear-gradient(180deg, #ffe082 0%, #fbc02d 100%);
+  color: #1b3b24;
   border-color: #2e7d32;
-  box-shadow: 0 0 12px rgba(76, 175, 80, 0.75);
+  text-shadow: none;
+  box-shadow:
+    0 4px 0 #1b5e20,
+    0 0 14px rgba(255, 213, 79, 0.85);
 }
 
 .contador-info {
   font-size: 0.9rem;
-  color: #b0bec5;
+  color: #ffe082;
+  font-weight: 600;
   margin-bottom: 12px;
 }
 
-/* Animación de espera mientras el impostor adivina */
+/* Copo de nieve girando mientras adivina el impostor */
 .copo-girando {
-  font-size: 2.6rem;
+  font-size: 2.7rem;
+  color: #81d4fa;
+  text-shadow: 0 0 12px rgba(129, 212, 250, 0.8);
   animation: girar 2.5s linear infinite;
   margin-top: 10px;
+}
+
+.copo-girando::before {
+  content: "❄";
 }
 
 @keyframes girar {
@@ -240,7 +360,7 @@ button:disabled {
   }
 }
 
-/* Banners finales de Victoria y Derrota */
+/* Banners finales navideños de Victoria y Derrota */
 .banner-final {
   padding: 22px 14px;
   border-radius: 16px;
@@ -248,13 +368,15 @@ button:disabled {
 }
 
 .banner-victoria {
-  background: linear-gradient(180deg, #2e7d32, #1b5e20);
-  border: 3px solid #a5d6a7;
+  background: linear-gradient(180deg, #2e7d32 0%, #144d24 100%);
+  border: 3px solid #ffd54f;
+  box-shadow: 0 0 18px rgba(76, 175, 80, 0.45);
 }
 
 .banner-derrota {
-  background: linear-gradient(180deg, #c62828, #8e0000);
-  border: 3px solid #ef9a9a;
+  background: linear-gradient(180deg, #c62828 0%, #780d0d 100%);
+  border: 3px solid #ff8a80;
+  box-shadow: 0 0 18px rgba(229, 57, 53, 0.45);
 }
 
 .banner-final h2 {
@@ -265,8 +387,8 @@ button:disabled {
 
 .etiqueta-rol {
   display: inline-block;
-  background: #ffe082;
-  color: #3e2723;
+  background: #ffd54f;
+  color: #2b1d0e;
   padding: 6px 14px;
   border-radius: 20px;
   font-weight: 800;
