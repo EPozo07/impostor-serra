@@ -79,8 +79,11 @@ function iniciarNuevaRonda($datos) {
 
 // Quita tildes y pasa a mayúsculas para que el impostor no pierda por un acento (la usará Persona 5)
 function normalizarTexto($texto) {
-    $texto = mb_strtoupper(trim($texto), 'UTF-8');
-    $buscar = ['Á', 'É', 'Í', 'Ó', 'Ú', 'Ü'];
-    $reempl = ['A', 'E', 'I', 'O', 'U', 'U'];
-    return str_replace($buscar, $reempl, $texto);
+    $texto = trim($texto);
+    $texto = str_replace(
+        ['á', 'é', 'í', 'ó', 'ú', 'ü', 'ñ', 'Á', 'É', 'Í', 'Ó', 'Ú', 'Ü', 'Ñ'],
+        ['A', 'E', 'I', 'O', 'U', 'U', 'N', 'A', 'E', 'I', 'O', 'U', 'U', 'N'],
+        $texto
+    );
+    return strtoupper($texto);
 }
