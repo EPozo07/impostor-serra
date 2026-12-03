@@ -1,0 +1,22 @@
+[
+  { "palabra": "ORDENADOR", "pista": "Informática" },
+  { "palabra": "CASA", "pista": "Inmobiliaria" },
+  { "palabra": "CALCULADORA", "pista": "Educación / Administración" },
+  { "palabra": "PROFESOR", "pista": "Educación" },
+  { "palabra": "IMPRESORA", "pista": "Informática / Administración" },
+  { "palabra": "LLAVES", "pista": "Inmobiliaria" },
+  { "palabra": "FACTURA", "pista": "Administración" },
+  { "palabra": "MOCHILA", "pista": "Educación" },
+  { "palabra": "HIPOTECA", "pista": "Inmobiliaria / Administración" },
+  { "palabra": "ROBOT", "pista": "Informática" },
+  { "palabra": "PIZARRA", "pista": "Educación" },
+  { "palabra": "EDIFICIO", "pista": "Inmobiliaria" },
+  { "palabra": "TELEFONO", "pista": "Informática / Comunicación" },
+  { "palabra": "CONTRATO", "pista": "Administración / Inmobiliaria" },
+  { "palabra": "BIBLIOTECA", "pista": "Educación" },
+  { "palabra": "CAJERO AUTOMATICO", "pista": "Administración" },
+  { "palabra": "PISCINA", "pista": "Inmobiliaria" },
+  { "palabra": "TECLADO", "pista": "Informática" },
+  { "palabra": "EXAMEN", "pista": "Educación" },
+  { "palabra": "MUDANZA", "pista": "Inmobiliaria" }
+]
