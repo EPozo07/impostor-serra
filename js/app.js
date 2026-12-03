@@ -1,0 +1,230 @@
+let miId = sessionStorage.getItem('jugador_id') || '';
+let candidatoSeleccionado = null;
+let estadoActual = '';
+
+const params = new URLSearchParams(window.location.search);
+if (params.get('admin') === '1') {
+    document.querySelector('#btn-admin-reset').classList.remove('oculto');
+}
+
+async function postJSON(url, body = {}) {
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+    });
+    return res.json();
+}
+
+function mostrarVista(idVista) {
+    document.querySelectorAll('main section').forEach(sec => sec.classList.add('oculto'));
+    document.querySelector(`#${idVista}`).classList.remove('oculto');
+}
+
+document.querySelector('#btn-unirse').addEventListener('click', async () => {
+    const nombre = document.querySelector('#input-nombre').value.trim();
+    if (!nombre) return alert('Escribe tu nombre para entrar.');
+
+    const res = await postJSON('api/unirse.php', { nombre });
+    if (res.ok) {
+        miId = res.jugador_id;
+        sessionStorage.setItem('jugador_id', miId);
+        consultarEstado();
+    }
+});
+
+document.querySelector('#btn-listo').addEventListener('click', async (e) => {
+    e.target.disabled = true;
+    e.target.textContent = 'Esperando al resto...';
+    await postJSON('api/listo.php', { jugador_id: miId });
+    consultarEstado();
+});
+
+document.querySelector('#btn-hora-votar').addEventListener('click', async (e) => {
+    e.target.disabled = true;
+    await postJSON('api/votar_inicio.php', { jugador_id: miId });
+    consultarEstado();
+});
+
+document.querySelector('#btn-confirmar-voto').addEventListener('click', async (e) => {
+    if (!candidatoSeleccionado) return;
+    e.target.disabled = true;
+    e.target.textContent = 'Voto enviado...';
+    await postJSON('api/votar.php', { votante_id: miId, votado_id: candidatoSeleccionado });
+    consultarEstado();
+});
+
+document.querySelector('#btn-enviar-palabra').addEventListener('click', async (e) => {
+    const palabra = document.querySelector('#input-adivinar').value.trim();
+    if (!palabra) return;
+    e.target.disabled = true;
+    await postJSON('api/adivinar.php', { jugador_id: miId, palabra });
+    consultarEstado();
+});
+
+document.querySelector('#btn-continuar').addEventListener('click', async (e) => {
+    e.target.disabled = true;
+    e.target.textContent = 'Esperando al resto...';
+    await postJSON('api/continuar.php', { jugador_id: miId });
+    consultarEstado();
+});
+
+document.querySelector('#btn-admin-reset').addEventListener('click', async () => {
+    if (confirm('¿Reiniciar sala y expulsar a todos?')) {
+        await postJSON('api/reset.php');
+        sessionStorage.removeItem('jugador_id');
+        location.reload();
+    }
+});
+
+async function consultarEstado() {
+    if (!miId) {
+        mostrarVista('vista-login');
+        return;
+    }
+
+    try {
+        const res = await fetch(`api/estado.php?jugador_id=${encodeURIComponent(miId)}`);
+        const datos = await res.json();
+
+        if (!datos.registrado) {
+            sessionStorage.removeItem('jugador_id');
+            miId = '';
+            mostrarVista('vista-login');
+            return;
+        }
+
+        renderizar(datos);
+    } catch (err) {
+        console.error('Error de conexión:', err);
+    }
+}
+
+function renderizar(datos) {
+    const yo = datos.jugadores.find(j => j.id === miId);
+
+    if (datos.estado === 'LOBBY') {
+        mostrarVista('vista-lobby');
+        document.querySelector('#lista-lobby').innerHTML = datos.jugadores.map(j => `
+            <li>
+                <span>🎄 ${j.nombre} ${j.id === miId ? '(Tú)' : ''}</span>
+                <span>${j.listo ? '✅ Listo' : '⏳ Esperando'}</span>
+            </li>
+        `).join('');
+
+        const btnListo = document.querySelector('#btn-listo');
+        if (yo && !yo.listo) {
+            btnListo.disabled = false;
+            btnListo.textContent = '✔ Estoy Listo';
+        }
+    }
+
+    else if (datos.estado === 'JUGANDO') {
+        mostrarVista('vista-juego');
+        candidatoSeleccionado = null;
+
+        const caja = document.querySelector('#caja-rol');
+        if (datos.es_impostor) {
+            caja.className = 'caja-secreta impostor';
+            caja.innerHTML = `<p>🕵️ ¡ERES EL IMPOSTOR!</p><div class="palabra-grande">Pista: ${datos.pista}</div>`;
+        } else {
+            caja.className = 'caja-secreta';
+            caja.innerHTML = `<p>🎅 Tu palabra secreta es:</p><div class="palabra-grande">${datos.palabra}</div>`;
+        }
+
+        const quierenVotar = datos.jugadores.filter(j => j.quiere_votar).length;
+        const btnVotar = document.querySelector('#btn-hora-votar');
+
+        if (yo && yo.quiere_votar) {
+            btnVotar.disabled = true;
+            btnVotar.textContent = `⏳ Esperando votación (${quierenVotar}/${datos.jugadores.length})`;
+        } else {
+            btnVotar.disabled = false;
+            btnVotar.textContent = `🗳️ Hora de votar (${quierenVotar}/${datos.jugadores.length})`;
+        }
+    }
+
+    else if (datos.estado === 'VOTACION') {
+        mostrarVista('vista-votacion');
+        document.querySelector('#estado-votos').textContent = `Votos: ${datos.total_votos} de ${datos.jugadores.length}`;
+
+        const btnConfirmar = document.querySelector('#btn-confirmar-voto');
+        if (datos.ya_vote) {
+            btnConfirmar.disabled = true;
+            btnConfirmar.textContent = '✔ Voto registrado';
+        } else {
+            btnConfirmar.textContent = '✔ Votar';
+            btnConfirmar.disabled = !candidatoSeleccionado;
+        }
+
+        document.querySelector('#grid-votacion').innerHTML = datos.jugadores.map(j => `
+            <div class="opcion-voto ${candidatoSeleccionado === j.id ? 'seleccionado' : ''}" 
+                 onclick="seleccionarVoto('${j.id}', ${datos.ya_vote})">
+                <span>🎅 ${j.nombre}</span>
+                <span>${candidatoSeleccionado === j.id ? '✅' : '⚪'}</span>
+            </div>
+        `).join('');
+    }
+
+    else if (datos.estado === 'ULTIMA_OPORTUNIDAD') {
+        mostrarVista('vista-adivinar');
+        if (datos.es_impostor) {
+            document.querySelector('#panel-impostor-adivina').classList.remove('oculto');
+            document.querySelector('#panel-esperando-impostor').classList.add('oculto');
+            if (estadoActual !== 'ULTIMA_OPORTUNIDAD') {
+                document.querySelector('#input-adivinar').value = '';
+                document.querySelector('#btn-enviar-palabra').disabled = false;
+            }
+        } else {
+            document.querySelector('#panel-impostor-adivina').classList.add('oculto');
+            document.querySelector('#panel-esperando-impostor').classList.remove('oculto');
+        }
+    }
+
+    else if (datos.estado === 'FIN_PARTIDA') {
+        mostrarVista('vista-resultado');
+        const banner = document.querySelector('#banner-resultado');
+        const res = datos.resultado_final;
+        const soyImp = datos.es_impostor;
+
+        let titulo = '', subtitulo = '', rolTxt = soyImp ? '🕵️ Eras el Impostor' : '🎅 Eras un jugador', clase = '';
+
+        if (res === 'GANAN_JUGADORES') {
+            clase = soyImp ? 'banner-derrota' : 'banner-victoria';
+            titulo = soyImp ? '¡DERROTA!' : '¡VICTORIA!';
+            subtitulo = soyImp ? 'Te han descubierto... ¡Eras el impostor!' : '¡Habéis descubierto al impostor!';
+        } else if (res === 'GANA_IMPOSTOR_PALABRA') {
+            clase = soyImp ? 'banner-victoria' : 'banner-derrota';
+            titulo = soyImp ? '¡VICTORIA!' : '¡DERROTA!';
+            subtitulo = soyImp ? '¡Has engañado a todos y has adivinado la palabra!' : 'El impostor ha escapado y ha adivinado la palabra...';
+        } else if (res === 'GANA_IMPOSTOR_INOCENTE_VOTADO') {
+            clase = soyImp ? 'banner-victoria' : 'banner-derrota';
+            titulo = soyImp ? '¡VICTORIA!' : '¡DERROTA!';
+            subtitulo = soyImp ? '¡Has engañado a todos!' : 'La mayoría ha votado a un jugador que no era el impostor...';
+        }
+
+        banner.className = `banner-final ${clase}`;
+        banner.innerHTML = `<h2>${titulo}</h2><p>${subtitulo}</p><span class="etiqueta-rol">${rolTxt}</span>`;
+
+        const listosSeguir = datos.jugadores.filter(j => j.continuar).length;
+        document.querySelector('#estado-continuar').textContent = `Listos para siguiente partida: ${listosSeguir} de ${datos.jugadores.length}`;
+
+        const btnCont = document.querySelector('#btn-continuar');
+        if (yo && !yo.continuar) {
+            btnCont.disabled = false;
+            btnCont.textContent = 'Continuar';
+        }
+    }
+
+    estadoActual = datos.estado;
+}
+
+window.seleccionarVoto = function(id, yaVote) {
+    if (yaVote) return;
+    candidatoSeleccionado = id;
+    document.querySelector('#btn-confirmar-voto').disabled = false;
+    consultarEstado();
+};
+
+consultarEstado();
+setInterval(consultarEstado, 1500);
