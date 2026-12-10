@@ -226,5 +226,11 @@ window.seleccionarVoto = function(id, yaVote) {
     consultarEstado();
 };
 
+window.addEventListener('pagehide', () => {
+    if (miId) {
+        navigator.sendBeacon(`api/salir.php?jugador_id=${encodeURIComponent(miId)}`);
+    }
+});
+
 consultarEstado();
 setInterval(consultarEstado, 1500);
