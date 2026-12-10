@@ -1,19 +1,10 @@
 {
-    "ultima_actividad": 1796923540,
+    "ultima_actividad": 1796923752,
     "estado": "LOBBY",
     "palabra_secreta": null,
     "pista_impostor": null,
     "impostor_id": null,
     "resultado_final": null,
-    "jugadores": [
-        {
-            "id": "jug_6b1ae054d1eee",
-            "nombre": "asdasd",
-            "listo": false,
-            "quiere_votar": false,
-            "continuar": false,
-            "ultimo_ping": 1796923540
-        }
-    ],
+    "jugadores": [],
     "votos": []
 }
