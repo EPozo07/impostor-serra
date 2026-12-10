@@ -11,111 +11,102 @@ body {
   position: relative;
   overflow-x: hidden;
   min-height: 100dvh;
-  color: #fffdf7;
+  color: #ffffff;
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 14px;
-  /* Noche invernal navideña con luz cálida de árbol/velas abajo */
+  /* Escena nocturna de pueblo nevado (cielo azul noche, luces cálidas y suelo nevado abajo) */
   background:
-    radial-gradient(circle at 15% 10%, rgba(255, 213, 79, 0.16), transparent 35%),
-    radial-gradient(circle at 85% 18%, rgba(229, 57, 53, 0.22), transparent 38%),
-    radial-gradient(circle at 50% 100%, rgba(255, 248, 225, 0.35), transparent 55%),
-    linear-gradient(180deg, #071926 0%, #103247 58%, #1d4e3e 100%);
+    radial-gradient(circle at 12% 82%, rgba(255, 213, 79, 0.35) 0%, transparent 18%),
+    radial-gradient(circle at 88% 80%, rgba(255, 213, 79, 0.35) 0%, transparent 18%),
+    radial-gradient(ellipse at 50% 105%, #e6f0f7 0%, #c5d9e8 22%, transparent 45%),
+    linear-gradient(180deg, #102542 0%, #1d3f6e 48%, #2b5485 78%, #dce8f2 100%);
 }
 
-/* Nieve cayendo en CSS puro sin depender de archivos extra */
-body::before,
-body::after {
-  content: "❄   ✦   ❅   ❄   ✦   ❅   ❄   ✦";
+/* Siluetas de casitas y regalos en la base + copos de nieve cayendo */
+body::before {
+  content: "❄  •  ❅  •  ❄  •  ❅  •  ❄  •  ❅";
   position: fixed;
-  top: -12%;
-  left: -5%;
-  width: 110%;
-  font-size: 1.15rem;
-  letter-spacing: 14px;
-  color: rgba(255, 255, 255, 0.45);
-  text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+  top: -10%;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  font-size: 1.1rem;
+  letter-spacing: 12px;
+  color: rgba(255, 255, 255, 0.75);
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
   pointer-events: none;
   z-index: 0;
-  white-space: nowrap;
-  animation: caerNieve 11s linear infinite;
+  animation: nevar 10s linear infinite;
 }
 
 body::after {
-  content: "❅   ❄   ✦   ❅   ❄   ✦   ❅   ❄";
-  font-size: 0.95rem;
-  letter-spacing: 18px;
-  color: rgba(255, 244, 214, 0.35);
-  animation: caerNieve 16s linear infinite;
-  animation-delay: -6s;
+  content: "🌲🏠🎁   🎄   🎁🏠🌲";
+  position: fixed;
+  bottom: 4px;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  font-size: 1.8rem;
+  letter-spacing: 8px;
+  opacity: 0.85;
+  pointer-events: none;
+  z-index: 0;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));
 }
 
-@keyframes caerNieve {
-  0% {
-    transform: translateY(-10vh) translateX(0);
-  }
-  50% {
-    transform: translateY(50vh) translateX(12px);
-  }
-  100% {
-    transform: translateY(110vh) translateX(-10px);
-  }
+@keyframes nevar {
+  0% { transform: translateY(-5vh); }
+  100% { transform: translateY(105vh); }
 }
 
-/* Clase usada por app.js para ocultar/mostrar vistas */
 .oculto {
   display: none !important;
 }
 
-/* Cabecera con aire de portal navideño */
+/* Cabecera superior */
 .cabecera {
   position: relative;
   z-index: 1;
   text-align: center;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
   width: 100%;
   max-width: 420px;
-  padding: 12px 14px;
-  border-radius: 16px;
-  background: rgba(12, 28, 40, 0.78);
-  border: 2px solid rgba(255, 213, 79, 0.55);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 
 .cabecera h1 {
-  font-size: 1.5rem;
-  color: #fff8e1;
-  text-shadow: 0 2px 8px rgba(198, 40, 40, 0.85);
-}
-
-.cabecera h1::before {
-  content: "🎄 ";
-}
-
-.cabecera h1::after {
-  content: " 🎄";
+  font-size: 1.65rem;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 3px 0 #1b365d, 0 4px 10px rgba(0, 0, 0, 0.6);
 }
 
 .marca {
-  font-size: 0.85rem;
-  color: #ffd54f;
-  font-weight: 700;
-  margin-top: 2px;
-  letter-spacing: 0.4px;
+  display: inline-block;
+  margin-top: 4px;
+  background: #f5ebd6;
+  color: #4a3219;
+  padding: 3px 12px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
 }
 
 .btn-reset {
-  margin-top: 10px;
-  background: linear-gradient(180deg, #ffb300, #ef6c00);
+  display: block;
+  margin: 8px auto 0;
+  width: auto;
+  background: #ff9800;
   color: #1b1b1b;
-  padding: 8px 12px;
-  font-size: 0.85rem;
+  padding: 6px 14px;
+  font-size: 0.82rem;
   border-radius: 10px;
   font-weight: 800;
 }
 
-/* Contenedor principal centrado en ancho de móvil */
+/* Contenedor principal móvil */
 .contenedor-movil {
   position: relative;
   z-index: 1;
@@ -125,97 +116,112 @@ body::after {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  padding-bottom: 34px;
 }
 
-/* Tarjeta principal con franja superior de luces/guirnalda navideña */
+/* TARJETA PRINCIPAL CON BORDE DE BASTÓN DE CARAMELO (ROJO Y BLANCO) */
 .tarjeta {
   position: relative;
-  overflow: hidden;
-  background: linear-gradient(180deg, rgba(20, 46, 39, 0.96) 0%, rgba(15, 31, 46, 0.97) 100%);
-  border: 3px solid #d32f2f;
-  outline: 2px solid rgba(255, 213, 79, 0.45);
   border-radius: 22px;
-  padding: 24px 18px 20px;
-  box-shadow:
-    0 14px 30px rgba(0, 0, 0, 0.6),
-    inset 0 0 24px rgba(255, 213, 79, 0.08);
+  padding: 10px;
+  /* Borde exterior tipo bastón de caramelo */
+  background: repeating-linear-gradient(
+    -45deg,
+    #c62828 0px,
+    #c62828 12px,
+    #ffffff 12px,
+    #ffffff 24px
+  );
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.55);
   text-align: center;
 }
 
-/* Luces navideñas en el borde superior de cada tarjeta */
+/* Hojas de acebo decorativas en la esquina superior izquierda */
 .tarjeta::before {
-  content: "";
+  content: "🌿🍒";
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 7px;
-  background: repeating-linear-gradient(
-    90deg,
-    #ff5252 0px,
-    #ff5252 14px,
-    #ffd54f 14px,
-    #ffd54f 28px,
-    #66bb6a 28px,
-    #66bb6a 42px,
-    #4fc3f7 42px,
-    #4fc3f7 56px
-  );
+  top: -12px;
+  left: -6px;
+  font-size: 1.5rem;
+  transform: rotate(-18deg);
+  z-index: 3;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
 }
 
-h2 {
-  font-size: 1.4rem;
-  color: #ffd54f;
-  margin-bottom: 8px;
-  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+/* Interior verde pizarra navideño dentro del marco de caramelo */
+.tarjeta > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* Fondo interior oscuro/verde pizarra mediante pseudo-elemento */
+.tarjeta::after {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border-radius: 15px;
+  background: radial-gradient(circle at 50% 25%, #2b5938 0%, #193823 100%);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  z-index: 1;
+}
+
+/* Espaciado interno para que los elementos respiren dentro del marco */
+.tarjeta h2 {
+  padding-top: 10px;
+  font-size: 1.7rem;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.65);
+  margin-bottom: 6px;
 }
 
 .subtitulo,
 .instrucciones {
+  padding: 0 12px;
   font-size: 0.95rem;
-  color: #e0ece8;
-  margin-bottom: 16px;
-  line-height: 1.4;
+  color: #f3efe6;
+  margin-bottom: 14px;
+  line-height: 1.35;
 }
 
-/* Campos de texto */
+/* Inputs redondeados */
 input[type="text"] {
-  width: 100%;
-  padding: 15px;
+  width: calc(100% - 24px);
+  padding: 14px;
   border-radius: 12px;
-  border: 2px solid #ffd54f;
-  font-size: 1.1rem;
-  margin-bottom: 14px;
+  border: 3px solid #d7c49e;
+  font-size: 1.05rem;
+  margin: 0 auto 14px;
   text-align: center;
   outline: none;
   background-color: #fffdf7;
-  color: #10252b;
-  font-weight: 600;
+  color: #3e2723;
+  font-weight: 700;
 }
 
 input[type="text"]:focus {
-  border-color: #66bb6a;
-  box-shadow: 0 0 0 3px rgba(102, 187, 106, 0.35);
+  border-color: #ffd54f;
 }
 
 .input-mayus {
   text-transform: uppercase;
-  font-weight: 800;
+  font-weight: 900;
   letter-spacing: 1px;
 }
 
-/* Botones táctiles grandes navideños */
+/* Botones redondeados estilo carteles de la imagen ("Continuar") */
 button {
-  width: 100%;
-  padding: 16px;
-  border: 2px solid rgba(255, 255, 255, 0.22);
+  width: calc(100% - 24px);
+  margin: 0 auto 10px;
+  padding: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
   border-radius: 14px;
-  font-size: 1.1rem;
+  font-size: 1.08rem;
   font-weight: 800;
   color: #ffffff;
   cursor: pointer;
-  letter-spacing: 0.3px;
-  transition: transform 0.1s, opacity 0.2s, filter 0.2s;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  transition: transform 0.1s, opacity 0.2s;
 }
 
 button:active {
@@ -228,126 +234,118 @@ button:disabled {
 }
 
 .btn-azul {
-  background: linear-gradient(180deg, #2980b9, #164a73);
-  box-shadow: 0 4px 0 #0d2e47;
+  background: linear-gradient(180deg, #2b7bbb 0%, #194f7a 100%);
+  box-shadow: 0 4px 0 #0f324f;
 }
 
 .btn-verde {
-  background: linear-gradient(180deg, #2e8b57, #1b5e38);
-  box-shadow: 0 4px 0 #0f3820;
+  background: linear-gradient(180deg, #558b2f 0%, #33691e 100%);
+  box-shadow: 0 4px 0 #1b3b0e;
 }
 
 .btn-rojo {
-  background: linear-gradient(180deg, #d32f2f, #8e1616);
-  box-shadow: 0 4px 0 #570a0a;
+  background: linear-gradient(180deg, #c62828 0%, #8e1616 100%);
+  box-shadow: 0 4px 0 #520a0a;
 }
 
-/* Lista de jugadores en el Lobby */
+/* Lista de jugadores en Lobby */
 .lista-jugadores {
   list-style: none;
-  margin-bottom: 18px;
-  max-height: 42vh;
+  padding: 0 12px;
+  margin-bottom: 14px;
+  max-height: 40vh;
   overflow-y: auto;
 }
 
 .lista-jugadores li {
-  background: linear-gradient(90deg, rgba(46, 125, 50, 0.22), rgba(198, 40, 40, 0.18));
-  border: 1px solid rgba(255, 213, 79, 0.35);
-  padding: 12px 14px;
+  background: rgba(245, 235, 214, 0.16);
+  border: 1px solid rgba(245, 235, 214, 0.4);
+  padding: 10px 14px;
   border-radius: 12px;
   margin-bottom: 8px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 1rem;
+  font-size: 0.98rem;
   font-weight: 700;
+  color: #fffdf7;
 }
 
-/* Tarjeta pergamino/regalo para palabra secreta o alerta del impostor */
+/* Caja de palabra secreta o alerta de Impostor */
 .caja-secreta {
-  background: linear-gradient(180deg, #fffdf5 0%, #fff1c9 100%);
-  color: #1f2924;
-  border-radius: 16px;
-  padding: 22px 14px;
-  margin: 14px 0 18px;
-  border: 3px dashed #2e7d32;
-  box-shadow: inset 0 0 0 2px #ffd54f;
+  width: calc(100% - 24px);
+  background: #f5ebd6;
+  color: #3e2723;
+  border-radius: 14px;
+  padding: 18px 12px;
+  margin: 10px auto 14px;
+  border: 3px solid #c5a876;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
 }
 
 .caja-secreta.impostor {
-  background: linear-gradient(180deg, #ffebee 0%, #ffcdd2 100%);
-  border: 3px dashed #c62828;
-  box-shadow: inset 0 0 0 2px #ef9a9a;
+  background: linear-gradient(180deg, #b71c1c 0%, #7f1010 100%);
+  color: #ffffff;
+  border-color: #ffcdd2;
 }
 
 .palabra-grande {
-  font-size: 1.85rem;
+  font-size: 1.8rem;
   font-weight: 900;
-  color: #1b5e20;
-  margin-top: 8px;
+  color: #1f4e2c;
+  margin-top: 6px;
   word-break: break-word;
 }
 
 .caja-secreta.impostor .palabra-grande {
-  color: #b71c1c;
+  color: #ffffff;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 }
 
-/* Cuadrícula de votación estilo tablilla de madera navideña */
+/* Cuadrícula de votación estilo madera */
 .grid-votos {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-  margin-bottom: 14px;
+  padding: 0 12px;
+  margin-bottom: 12px;
 }
 
 .opcion-voto {
-  background:
-    repeating-linear-gradient(
-      90deg,
-      rgba(93, 64, 55, 0.12) 0px,
-      rgba(93, 64, 55, 0.12) 4px,
-      transparent 4px,
-      transparent 10px
-    ),
-    linear-gradient(180deg, #a16e4b 0%, #7c4d2b 100%);
-  color: #fff8e7;
-  border: 3px solid #4e2f18;
-  border-radius: 14px;
-  padding: 14px 10px;
+  background: linear-gradient(180deg, #b5835a 0%, #8a5a36 100%);
+  color: #fffaf0;
+  border: 3px solid #5c3a21;
+  border-radius: 12px;
+  padding: 12px 10px;
   font-weight: 800;
   font-size: 0.95rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   cursor: pointer;
-  box-shadow: 0 4px 0 #3b2210;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 3px 0 #3e2513;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 
 .opcion-voto.seleccionado {
-  background: linear-gradient(180deg, #ffe082 0%, #fbc02d 100%);
-  color: #1b3b24;
-  border-color: #2e7d32;
+  background: #f5ebd6;
+  color: #3e2723;
+  border-color: #ffd54f;
   text-shadow: none;
-  box-shadow:
-    0 4px 0 #1b5e20,
-    0 0 14px rgba(255, 213, 79, 0.85);
+  box-shadow: 0 0 12px rgba(255, 213, 79, 0.9);
 }
 
 .contador-info {
-  font-size: 0.9rem;
-  color: #ffe082;
-  font-weight: 600;
-  margin-bottom: 12px;
+  font-size: 0.88rem;
+  color: #f5ebd6;
+  font-weight: 700;
+  margin-bottom: 10px;
 }
 
-/* Copo de nieve girando mientras adivina el impostor */
 .copo-girando {
-  font-size: 2.7rem;
-  color: #81d4fa;
-  text-shadow: 0 0 12px rgba(129, 212, 250, 0.8);
+  font-size: 2.6rem;
   animation: girar 2.5s linear infinite;
-  margin-top: 10px;
+  margin: 10px 0;
 }
 
 .copo-girando::before {
@@ -355,43 +353,61 @@ button:disabled {
 }
 
 @keyframes girar {
-  100% {
-    transform: rotate(360deg);
-  }
+  100% { transform: rotate(360deg); }
 }
 
-/* Banners finales navideños de Victoria y Derrota */
+/* BANNERS DE VICTORIA Y DERROTA IGUALES A LA HOJA */
 .banner-final {
-  padding: 22px 14px;
-  border-radius: 16px;
-  margin-bottom: 16px;
+  margin: 4px 4px 12px;
+  padding: 20px 14px 18px;
+  border-radius: 14px;
+  position: relative;
 }
 
+/* Victoria: fondo verde pizarra con destellos */
 .banner-victoria {
-  background: linear-gradient(180deg, #2e7d32 0%, #144d24 100%);
-  border: 3px solid #ffd54f;
-  box-shadow: 0 0 18px rgba(76, 175, 80, 0.45);
+  background:
+    radial-gradient(circle at 20% 30%, rgba(255, 213, 79, 0.22), transparent 35%),
+    radial-gradient(circle at 80% 35%, rgba(255, 213, 79, 0.22), transparent 35%),
+    linear-gradient(180deg, #35683f 0%, #204427 100%);
+  border: 2px solid #81c784;
 }
 
+/* Derrota: fondo rojo navideño intenso */
 .banner-derrota {
-  background: linear-gradient(180deg, #c62828 0%, #780d0d 100%);
-  border: 3px solid #ff8a80;
-  box-shadow: 0 0 18px rgba(229, 57, 53, 0.45);
+  background:
+    radial-gradient(circle at 25% 35%, rgba(255, 255, 255, 0.14), transparent 35%),
+    linear-gradient(180deg, #b52b22 0%, #7a1712 100%);
+  border: 2px solid #ef9a9a;
 }
 
 .banner-final h2 {
-  font-size: 2.1rem;
+  padding-top: 0;
+  font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
   color: #ffffff;
-  margin-bottom: 8px;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+  margin-bottom: 6px;
 }
 
+.banner-final p {
+  font-size: 0.96rem;
+  color: #fff8e7;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* Pastilla crema/pergamino: "Eras un jugador" / "Eras el Impostor" */
 .etiqueta-rol {
   display: inline-block;
-  background: #ffd54f;
-  color: #2b1d0e;
-  padding: 6px 14px;
+  background: #f5ebd6;
+  color: #4a3219;
+  padding: 6px 16px;
   border-radius: 20px;
   font-weight: 800;
   margin-top: 14px;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
+  border: 2px solid #d7c49e;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35);
 }
