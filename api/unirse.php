@@ -2,7 +2,6 @@
 header('Content-Type: application/json');
 require 'gestor_json.php';
 
-// Recibimos el nombre enviado por JS en formato JSON
 $input = json_decode(file_get_contents('php://input'), true);
 $nombre = trim($input['nombre'] ?? '');
 
@@ -11,16 +10,16 @@ if ($nombre === '') {
     exit;
 }
 
-// Generamos un ID único para este móvil (ej: jug_674e21a)
 $nuevoId = uniqid('jug_');
 
 modificarPartida(function($datos) use ($nuevoId, $nombre) {
     $datos['jugadores'][] = [
         'id' => $nuevoId,
-        'nombre' => htmlspecialchars(mb_substr($nombre, 0, 20)), // Evita inyección HTML y limita a 20 letras
+        'nombre' => htmlspecialchars(mb_substr($nombre, 0, 18)),
         'listo' => false,
         'quiere_votar' => false,
-        'continuar' => false
+        'continuar' => false,
+        'ultimo_ping' => time()
     ];
     return $datos;
 });
