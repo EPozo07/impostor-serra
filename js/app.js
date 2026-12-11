@@ -243,19 +243,22 @@ function renderizar(datos) {
         }
     }
 
-    // 5. FIN DE PARTIDA (Todos ven el resultado final y pueden darle a Continuar)
+    // 5. FIN DE PARTIDA (Muestra ganador, nombre del impostor, palabra y botón Continuar)
     else if (datos.estado === 'FIN_PARTIDA') {
         mostrarVista('vista-resultado');
         const banner = document.querySelector('#banner-resultado');
         const res = datos.resultado_final;
         const soyImp = datos.es_impostor;
+        const nombreImp = datos.nombre_impostor || 'Desconocido';
+        const palabraSecreta = datos.palabra_final || '';
 
-        let titulo = '', subtitulo = '', rolTxt = soyImp ? '🕵️ Eras el Impostor' : '🎅 Eras un jugador', clase = '';
+        let titulo = '', subtitulo = '', clase = '';
+        let rolTxt = soyImp ? '🕵️ Tú eras el Impostor' : '🎅 Eras inocente';
 
         if (res === 'GANAN_JUGADORES') {
             clase = soyImp ? 'banner-derrota' : 'banner-victoria';
             titulo = soyImp ? '¡DERROTA!' : '¡VICTORIA!';
-            subtitulo = soyImp ? 'Te han descubierto... ¡Eras el impostor!' : '¡Habéis descubierto al impostor!';
+            subtitulo = soyImp ? 'Te han descubierto...' : '¡Habéis descubierto al impostor!';
         } else if (res === 'GANA_IMPOSTOR_PALABRA') {
             clase = soyImp ? 'banner-victoria' : 'banner-derrota';
             titulo = soyImp ? '¡VICTORIA!' : '¡DERROTA!';
@@ -267,7 +270,13 @@ function renderizar(datos) {
         }
 
         banner.className = `banner-final ${clase}`;
-        banner.innerHTML = `<h2>${titulo}</h2><p>${subtitulo}</p><span class="etiqueta-rol">${rolTxt}</span>`;
+        banner.innerHTML = `
+            <h2>${titulo}</h2>
+            <p>${subtitulo}</p>
+            <p style="margin-top:10px;font-size:1.1rem;">🕵️ El impostor era: <strong>${nombreImp}</strong></p>
+            ${palabraSecreta ? `<p style="margin-top:4px;font-size:1rem;">🎄 La palabra era: <strong>${palabraSecreta}</strong></p>` : ''}
+            <span class="etiqueta-rol" style="display:inline-block;margin-top:10px;">${rolTxt}</span>
+        `;
 
         const listosSeguir = datos.jugadores.filter(j => j.continuar).length;
         document.querySelector('#estado-continuar').textContent = `Listos para siguiente partida: ${listosSeguir} de ${datos.jugadores.length}`;
@@ -288,6 +297,12 @@ window.seleccionarVoto = function(id, yaVote) {
     document.querySelector('#btn-confirmar-voto').disabled = false;
     consultarEstado();
 };
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && miId) {
+        consultarEstado();
+    }
+});
 
 window.addEventListener('pagehide', () => {
     if (miId) {

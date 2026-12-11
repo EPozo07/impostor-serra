@@ -1,8 +1,8 @@
 <?php
 define('RUTA_PARTIDA', __DIR__ . '/../data/partida.json');
 define('RUTA_PALABRAS', __DIR__ . '/../data/palabras.json');
-define('TIEMPO_CADUCIDAD', 900);
-define('TIMEOUT_JUGADOR', 8);
+define('TIEMPO_CADUCIDAD', 900); // 15 mins
+define('TIMEOUT_JUGADOR', 8); 
 
 function estadoInicial() {
     return [

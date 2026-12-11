@@ -1,5 +1,7 @@
 <?php
 header('Content-Type: application/json');
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
 require 'gestor_json.php';
 
 $jugadorId = $_GET['jugador_id'] ?? '';
@@ -27,12 +29,25 @@ if ($registrado) {
 
 $esImpostor = ($jugadorId !== '' && $jugadorId === $datos['impostor_id']);
 
+// Solo revelamos quién era el impostor cuando la partida ya ha terminado
+$nombreImpostor = null;
+if ($datos['estado'] === 'FIN_PARTIDA' && !empty($datos['impostor_id'])) {
+    foreach ($datos['jugadores'] as $j) {
+        if ($j['id'] === $datos['impostor_id']) {
+            $nombreImpostor = $j['nombre'];
+            break;
+        }
+    }
+}
+
 echo json_encode([
     'registrado' => $registrado,
     'estado' => $datos['estado'],
     'es_impostor' => $esImpostor,
     'palabra' => $esImpostor ? null : $datos['palabra_secreta'],
     'pista' => $esImpostor ? $datos['pista_impostor'] : null,
+    'nombre_impostor' => $nombreImpostor,
+    'palabra_final' => ($datos['estado'] === 'FIN_PARTIDA') ? $datos['palabra_secreta'] : null,
     'ultimo_expulsado' => $datos['ultimo_expulsado'] ?? null,
     'candidatos_desempate' => $datos['candidatos_desempate'] ?? [],
     'resultado_final' => $datos['resultado_final'],
