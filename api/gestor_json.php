@@ -1,8 +1,8 @@
 <?php
 define('RUTA_PARTIDA', __DIR__ . '/../data/partida.json');
 define('RUTA_PALABRAS', __DIR__ . '/../data/palabras.json');
-define('TIEMPO_CADUCIDAD', 900); // 15 min sala inactiva
-define('TIMEOUT_JUGADOR', 8);    // 8 seg sin conexión = se ha ido
+define('TIEMPO_CADUCIDAD', 900);
+define('TIMEOUT_JUGADOR', 8);
 
 function estadoInicial() {
     return [
@@ -11,6 +11,8 @@ function estadoInicial() {
         "palabra_secreta" => null,
         "pista_impostor" => null,
         "impostor_id" => null,
+        "ultimo_expulsado" => null,
+        "candidatos_desempate" => [],
         "resultado_final" => null,
         "jugadores" => [],
         "votos" => []
@@ -22,7 +24,6 @@ function haCaducado($datos) {
     return (time() - $datos['ultima_actividad']) > TIEMPO_CADUCIDAD;
 }
 
-// Elimina a un jugador y comprueba si la partida puede seguir o vuelve a LOBBY
 function expulsarJugador($datos, $jugadorId) {
     $datos['jugadores'] = array_values(array_filter(
         $datos['jugadores'],
@@ -30,13 +31,21 @@ function expulsarJugador($datos, $jugadorId) {
     ));
     unset($datos['votos'][$jugadorId]);
 
-    // Si estaba en mitad de una partida y quedan menos de 3 o se fue el impostor, volvemos a LOBBY
+    if (!empty($datos['candidatos_desempate'])) {
+        $datos['candidatos_desempate'] = array_values(array_filter(
+            $datos['candidatos_desempate'],
+            fn($id) => $id !== $jugadorId
+        ));
+    }
+
     if ($datos['estado'] !== 'LOBBY') {
         if (count($datos['jugadores']) < 3 || $jugadorId === $datos['impostor_id']) {
             $datos['estado'] = 'LOBBY';
             $datos['palabra_secreta'] = null;
             $datos['pista_impostor'] = null;
             $datos['impostor_id'] = null;
+            $datos['ultimo_expulsado'] = null;
+            $datos['candidatos_desempate'] = [];
             $datos['resultado_final'] = null;
             $datos['votos'] = [];
             foreach ($datos['jugadores'] as &$j) {
@@ -65,7 +74,6 @@ function leerPartida() {
         return modificarPartida(fn() => estadoInicial());
     }
 
-    // Comprobar si algún jugador lleva más de 8 segundos sin hacer polling
     $ahora = time();
     $hayDesconectados = false;
     foreach ($datos['jugadores'] as $j) {
@@ -129,6 +137,8 @@ function iniciarNuevaRonda($datos) {
     $datos['palabra_secreta'] = $elegida['palabra'];
     $datos['pista_impostor'] = $elegida['pista'];
     $datos['impostor_id'] = $impostor['id'];
+    $datos['ultimo_expulsado'] = null;
+    $datos['candidatos_desempate'] = [];
     $datos['resultado_final'] = null;
     $datos['votos'] = [];
     $datos['estado'] = 'JUGANDO';
