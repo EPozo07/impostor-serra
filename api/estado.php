@@ -5,7 +5,6 @@ require 'gestor_json.php';
 $jugadorId = $_GET['jugador_id'] ?? '';
 $datos = leerPartida();
 
-// Comprobamos si este jugador sigue en la partida (por si el admin reseteó la sala)
 $registrado = false;
 foreach ($datos['jugadores'] as $j) {
     if ($j['id'] === $jugadorId) {
@@ -14,15 +13,28 @@ foreach ($datos['jugadores'] as $j) {
     }
 }
 
+if ($registrado) {
+    $datos = modificarPartida(function($d) use ($jugadorId) {
+        foreach ($d['jugadores'] as &$j) {
+            if ($j['id'] === $jugadorId) {
+                $j['ultimo_ping'] = time();
+            }
+        }
+        unset($j);
+        return $d;
+    });
+}
+
 $esImpostor = ($jugadorId !== '' && $jugadorId === $datos['impostor_id']);
 
-// Devolvemos solo lo que cada móvil debe saber
 echo json_encode([
     'registrado' => $registrado,
     'estado' => $datos['estado'],
     'es_impostor' => $esImpostor,
-    'palabra' => $esImpostor ? null : $datos['palabra_secreta'], // El impostor recibe null
-    'pista' => $esImpostor ? $datos['pista_impostor'] : null,   // Los normales reciben null
+    'palabra' => $esImpostor ? null : $datos['palabra_secreta'],
+    'pista' => $esImpostor ? $datos['pista_impostor'] : null,
+    'ultimo_expulsado' => $datos['ultimo_expulsado'] ?? null,
+    'candidatos_desempate' => $datos['candidatos_desempate'] ?? [],
     'resultado_final' => $datos['resultado_final'],
     'jugadores' => $datos['jugadores'],
     'total_votos' => count($datos['votos']),

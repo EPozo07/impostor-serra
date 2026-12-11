@@ -1,42 +1,19 @@
 {
-    "estado": "ULTIMA_OPORTUNIDAD",
-    "palabra_secreta": "PIZARRA",
-    "pista_impostor": "Educación",
-    "impostor_id": "jug_6b11b5ae28447",
+    "ultima_actividad": 1796924459,
+    "estado": "LOBBY",
+    "palabra_secreta": null,
+    "pista_impostor": null,
+    "impostor_id": null,
     "resultado_final": null,
     "jugadores": [
         {
-            "id": "jug_6b11b58aefbcc",
+            "id": "jug_6b1ae42408bc0",
             "nombre": "Eloy",
             "listo": false,
-            "quiere_votar": true,
-            "continuar": false
-        },
-        {
-            "id": "jug_6b11b5ae28447",
-            "nombre": "Diego",
-            "listo": false,
-            "quiere_votar": true,
-            "continuar": false
-        },
-        {
-            "id": "jug_6b11b5c100674",
-            "nombre": "Eduardo",
-            "listo": false,
-            "quiere_votar": true,
-            "continuar": false
-        },
-        {
-            "id": "jug_6b11b69036b03",
-            "nombre": "asx",
-            "listo": false,
             "quiere_votar": false,
-            "continuar": false
+            "continuar": false,
+            "ultimo_ping": 1796924459
         }
     ],
-    "votos": {
-        "jug_6b11b5c100674": "jug_6b11b5ae28447",
-        "jug_6b11b5ae28447": "jug_6b11b5ae28447",
-        "jug_6b11b58aefbcc": "jug_6b11b5ae28447"
-    }
+    "votos": []
 }

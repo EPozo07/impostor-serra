@@ -1,6 +1,7 @@
 let miId = sessionStorage.getItem('jugador_id') || '';
 let candidatoSeleccionado = null;
 let estadoActual = '';
+let enDesempateAnterior = false;
 
 const params = new URLSearchParams(window.location.search);
 if (params.get('admin') === '1') {
@@ -88,12 +89,27 @@ async function consultarEstado() {
         const datos = await res.json();
 
         if (!datos.registrado) {
+            if (datos.estado !== 'LOBBY' && datos.jugadores.length > 0) {
+                mostrarVista('vista-resultado');
+                const banner = document.querySelector('#banner-resultado');
+                banner.className = 'banner-final banner-derrota';
+                banner.innerHTML = `
+                    <h2>¡ELIMINADO!</h2>
+                    <p>Te han expulsado en la votación y eras inocente. Espera a que termine la partida...</p>
+                `;
+                document.querySelector('#estado-continuar').textContent = `Jugadores vivos: ${datos.jugadores.length}`;
+                document.querySelector('#btn-continuar').classList.add('oculto');
+                return;
+            }
+
             sessionStorage.removeItem('jugador_id');
             miId = '';
+            document.querySelector('#btn-continuar').classList.remove('oculto');
             mostrarVista('vista-login');
             return;
         }
 
+        document.querySelector('#btn-continuar').classList.remove('oculto');
         renderizar(datos);
     } catch (err) {
         console.error('Error de conexión:', err);
@@ -122,14 +138,19 @@ function renderizar(datos) {
     else if (datos.estado === 'JUGANDO') {
         mostrarVista('vista-juego');
         candidatoSeleccionado = null;
+        enDesempateAnterior = false;
+
+        const avisoExpulsado = datos.ultimo_expulsado
+            ? `<p style="background:#c62828;color:#fff;padding:8px;border-radius:8px;margin-bottom:10px;font-weight:bold;">❌ ${datos.ultimo_expulsado} era inocente. ¡La partida sigue!</p>`
+            : '';
 
         const caja = document.querySelector('#caja-rol');
         if (datos.es_impostor) {
             caja.className = 'caja-secreta impostor';
-            caja.innerHTML = `<p>🕵️ ¡ERES EL IMPOSTOR!</p><div class="palabra-grande">Pista: ${datos.pista}</div>`;
+            caja.innerHTML = `${avisoExpulsado}<p>🕵️ ¡ERES EL IMPOSTOR!</p><div class="palabra-grande">Pista: ${datos.pista}</div>`;
         } else {
             caja.className = 'caja-secreta';
-            caja.innerHTML = `<p>🎅 Tu palabra secreta es:</p><div class="palabra-grande">${datos.palabra}</div>`;
+            caja.innerHTML = `${avisoExpulsado}<p>🎅 Tu palabra secreta es:</p><div class="palabra-grande">${datos.palabra}</div>`;
         }
 
         const quierenVotar = datos.jugadores.filter(j => j.quiere_votar).length;
@@ -146,6 +167,21 @@ function renderizar(datos) {
 
     else if (datos.estado === 'VOTACION') {
         mostrarVista('vista-votacion');
+
+        const empatadosIds = datos.candidatos_desempate || [];
+        const esDesempate = empatadosIds.length > 0;
+
+        // Si acabamos de entrar al desempate, limpiamos la selección anterior
+        if (esDesempate && !enDesempateAnterior) {
+            candidatoSeleccionado = null;
+        }
+        enDesempateAnterior = esDesempate;
+
+        const subtituloVotacion = document.querySelector('#vista-votacion .subtitulo');
+        subtituloVotacion.innerHTML = esDesempate
+            ? '<span style="color:#ffd54f;font-weight:bold;">⚖️ ¡EMPATE! Volved a votar solo entre los empatados:</span>'
+            : '¿Quién crees que es el impostor?';
+
         document.querySelector('#estado-votos').textContent = `Votos: ${datos.total_votos} de ${datos.jugadores.length}`;
 
         const btnConfirmar = document.querySelector('#btn-confirmar-voto');
@@ -157,7 +193,12 @@ function renderizar(datos) {
             btnConfirmar.disabled = !candidatoSeleccionado;
         }
 
-        document.querySelector('#grid-votacion').innerHTML = datos.jugadores.map(j => `
+        // Mostramos todos los jugadores o solo los empatados si hay desempate
+        const listaCandidatos = esDesempate
+            ? datos.jugadores.filter(j => empatadosIds.includes(j.id))
+            : datos.jugadores;
+
+        document.querySelector('#grid-votacion').innerHTML = listaCandidatos.map(j => `
             <div class="opcion-voto ${candidatoSeleccionado === j.id ? 'seleccionado' : ''}" 
                  onclick="seleccionarVoto('${j.id}', ${datos.ya_vote})">
                 <span>🎅 ${j.nombre}</span>
@@ -200,7 +241,7 @@ function renderizar(datos) {
         } else if (res === 'GANA_IMPOSTOR_INOCENTE_VOTADO') {
             clase = soyImp ? 'banner-victoria' : 'banner-derrota';
             titulo = soyImp ? '¡VICTORIA!' : '¡DERROTA!';
-            subtitulo = soyImp ? '¡Has engañado a todos!' : 'La mayoría ha votado a un jugador que no era el impostor...';
+            subtitulo = soyImp ? '¡Has engañado a todos y solo quedáis dos!' : 'Solo quedáis dos jugadores: ¡el impostor ha ganado!';
         }
 
         banner.className = `banner-final ${clase}`;
@@ -225,6 +266,12 @@ window.seleccionarVoto = function(id, yaVote) {
     document.querySelector('#btn-confirmar-voto').disabled = false;
     consultarEstado();
 };
+
+window.addEventListener('pagehide', () => {
+    if (miId) {
+        navigator.sendBeacon(`api/salir.php?jugador_id=${encodeURIComponent(miId)}`);
+    }
+});
 
 consultarEstado();
 setInterval(consultarEstado, 1500);
