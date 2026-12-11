@@ -31,6 +31,8 @@ document.querySelector('#btn-unirse').addEventListener('click', async () => {
         miId = res.jugador_id;
         sessionStorage.setItem('jugador_id', miId);
         consultarEstado();
+    } else {
+        alert(res.error || 'No puedes entrar ahora mismo.');
     }
 });
 
@@ -89,27 +91,12 @@ async function consultarEstado() {
         const datos = await res.json();
 
         if (!datos.registrado) {
-            if (datos.estado !== 'LOBBY' && datos.jugadores.length > 0) {
-                mostrarVista('vista-resultado');
-                const banner = document.querySelector('#banner-resultado');
-                banner.className = 'banner-final banner-derrota';
-                banner.innerHTML = `
-                    <h2>¡ELIMINADO!</h2>
-                    <p>Te han expulsado en la votación y eras inocente. Espera a que termine la partida...</p>
-                `;
-                document.querySelector('#estado-continuar').textContent = `Jugadores vivos: ${datos.jugadores.length}`;
-                document.querySelector('#btn-continuar').classList.add('oculto');
-                return;
-            }
-
             sessionStorage.removeItem('jugador_id');
             miId = '';
-            document.querySelector('#btn-continuar').classList.remove('oculto');
             mostrarVista('vista-login');
             return;
         }
 
-        document.querySelector('#btn-continuar').classList.remove('oculto');
         renderizar(datos);
     } catch (err) {
         console.error('Error de conexión:', err);
@@ -118,7 +105,25 @@ async function consultarEstado() {
 
 function renderizar(datos) {
     const yo = datos.jugadores.find(j => j.id === miId);
+    const vivos = datos.jugadores.filter(j => !j.eliminado);
 
+    // Si fui eliminado, espero mientras la ronda siga activa; al llegar a FIN_PARTIDA paso al resultado
+    if (yo && yo.eliminado && datos.estado !== 'FIN_PARTIDA' && datos.estado !== 'LOBBY') {
+        mostrarVista('vista-resultado');
+        const banner = document.querySelector('#banner-resultado');
+        banner.className = 'banner-final banner-derrota';
+        banner.innerHTML = `
+            <h2>¡ELIMINADO!</h2>
+            <p>Te han expulsado en la votación y eras inocente. Espera a que termine la partida...</p>
+        `;
+        document.querySelector('#estado-continuar').textContent = `Jugadores vivos: ${vivos.length}`;
+        document.querySelector('#btn-continuar').classList.add('oculto');
+        return;
+    }
+
+    document.querySelector('#btn-continuar').classList.remove('oculto');
+
+    // 1. LOBBY
     if (datos.estado === 'LOBBY') {
         mostrarVista('vista-lobby');
         document.querySelector('#lista-lobby').innerHTML = datos.jugadores.map(j => `
@@ -135,6 +140,7 @@ function renderizar(datos) {
         }
     }
 
+    // 2. JUGANDO
     else if (datos.estado === 'JUGANDO') {
         mostrarVista('vista-juego');
         candidatoSeleccionado = null;
@@ -153,25 +159,25 @@ function renderizar(datos) {
             caja.innerHTML = `${avisoExpulsado}<p>🎅 Tu palabra secreta es:</p><div class="palabra-grande">${datos.palabra}</div>`;
         }
 
-        const quierenVotar = datos.jugadores.filter(j => j.quiere_votar).length;
+        const quierenVotar = vivos.filter(j => j.quiere_votar).length;
         const btnVotar = document.querySelector('#btn-hora-votar');
 
         if (yo && yo.quiere_votar) {
             btnVotar.disabled = true;
-            btnVotar.textContent = `⏳ Esperando votación (${quierenVotar}/${datos.jugadores.length})`;
+            btnVotar.textContent = `⏳ Esperando votación (${quierenVotar}/${vivos.length})`;
         } else {
             btnVotar.disabled = false;
-            btnVotar.textContent = `🗳️ Hora de votar (${quierenVotar}/${datos.jugadores.length})`;
+            btnVotar.textContent = `🗳️ Hora de votar (${quierenVotar}/${vivos.length})`;
         }
     }
 
+    // 3. VOTACIÓN
     else if (datos.estado === 'VOTACION') {
         mostrarVista('vista-votacion');
 
         const empatadosIds = datos.candidatos_desempate || [];
         const esDesempate = empatadosIds.length > 0;
 
-        // Si acabamos de entrar al desempate, limpiamos la selección anterior
         if (esDesempate && !enDesempateAnterior) {
             candidatoSeleccionado = null;
         }
@@ -182,7 +188,7 @@ function renderizar(datos) {
             ? '<span style="color:#ffd54f;font-weight:bold;">⚖️ ¡EMPATE! Volved a votar solo entre los empatados:</span>'
             : '¿Quién crees que es el impostor?';
 
-        document.querySelector('#estado-votos').textContent = `Votos: ${datos.total_votos} de ${datos.jugadores.length}`;
+        document.querySelector('#estado-votos').textContent = `Votos: ${datos.total_votos} de ${vivos.length}`;
 
         const btnConfirmar = document.querySelector('#btn-confirmar-voto');
         if (datos.ya_vote) {
@@ -193,10 +199,9 @@ function renderizar(datos) {
             btnConfirmar.disabled = !candidatoSeleccionado;
         }
 
-        // Mostramos todos los jugadores o solo los empatados si hay desempate
         const listaCandidatos = esDesempate
-            ? datos.jugadores.filter(j => empatadosIds.includes(j.id))
-            : datos.jugadores;
+            ? vivos.filter(j => empatadosIds.includes(j.id))
+            : vivos;
 
         document.querySelector('#grid-votacion').innerHTML = listaCandidatos.map(j => `
             <div class="opcion-voto ${candidatoSeleccionado === j.id ? 'seleccionado' : ''}" 
@@ -207,6 +212,7 @@ function renderizar(datos) {
         `).join('');
     }
 
+    // 4. ÚLTIMA OPORTUNIDAD DEL IMPOSTOR
     else if (datos.estado === 'ULTIMA_OPORTUNIDAD') {
         mostrarVista('vista-adivinar');
         if (datos.es_impostor) {
@@ -222,6 +228,7 @@ function renderizar(datos) {
         }
     }
 
+    // 5. FIN DE PARTIDA (Aquí entran también los eliminados para ver quién ganó y darle a Continuar)
     else if (datos.estado === 'FIN_PARTIDA') {
         mostrarVista('vista-resultado');
         const banner = document.querySelector('#banner-resultado');

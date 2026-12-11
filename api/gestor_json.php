@@ -39,7 +39,8 @@ function expulsarJugador($datos, $jugadorId) {
     }
 
     if ($datos['estado'] !== 'LOBBY') {
-        if (count($datos['jugadores']) < 3 || $jugadorId === $datos['impostor_id']) {
+        $vivos = array_filter($datos['jugadores'], fn($j) => empty($j['eliminado']));
+        if (count($vivos) < 3 || $jugadorId === $datos['impostor_id']) {
             $datos['estado'] = 'LOBBY';
             $datos['palabra_secreta'] = null;
             $datos['pista_impostor'] = null;
@@ -52,6 +53,7 @@ function expulsarJugador($datos, $jugadorId) {
                 $j['listo'] = false;
                 $j['quiere_votar'] = false;
                 $j['continuar'] = false;
+                $j['eliminado'] = false;
             }
             unset($j);
         }
@@ -131,6 +133,7 @@ function iniciarNuevaRonda($datos) {
         $j['listo'] = false;
         $j['quiere_votar'] = false;
         $j['continuar'] = false;
+        $j['eliminado'] = false;
     }
     unset($j);
 

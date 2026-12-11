@@ -2,29 +2,24 @@
 header('Content-Type: application/json');
 require 'gestor_json.php';
 
-// Leemos el JSON que manda JavaScript (fetch)
 $input = json_decode(file_get_contents('php://input'), true);
 $jugadorId = $input['jugador_id'] ?? '';
 
 modificarPartida(function($datos) use ($jugadorId) {
-    // Solo tiene sentido si estamos jugando
-    if ($datos['estado'] !== 'JUGANDO') {
-        return $datos;
-    }
+    if ($datos['estado'] !== 'JUGANDO') return $datos;
 
-    // Buscamos al jugador y marcamos que quiere votar
     foreach ($datos['jugadores'] as &$j) {
-        if ($j['id'] === $jugadorId) {
+        if ($j['id'] === $jugadorId && empty($j['eliminado'])) {
             $j['quiere_votar'] = true;
         }
     }
-    unset($j); // Rompemos la referencia del foreach por seguridad
+    unset($j);
 
-    // Comprobamos si todos han pulsado el botón
-    $total = count($datos['jugadores']);
-    $quierenVotar = count(array_filter($datos['jugadores'], fn($j) => $j['quiere_votar']));
+    $vivos = array_filter($datos['jugadores'], fn($j) => empty($j['eliminado']));
+    $totalVivos = count($vivos);
+    $quierenVotar = count(array_filter($vivos, fn($j) => $j['quiere_votar']));
 
-    if ($total > 0 && $quierenVotar === $total) {
+    if ($totalVivos > 0 && $quierenVotar === $totalVivos) {
         $datos['votos'] = [];
         $datos['estado'] = 'VOTACION';
     }

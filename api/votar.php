@@ -9,8 +9,9 @@ $votadoId = $input['votado_id'] ?? '';
 modificarPartida(function($datos) use ($votanteId, $votadoId) {
     if ($datos['estado'] !== 'VOTACION') return $datos;
 
-    $idsVivos = array_column($datos['jugadores'], 'id');
-    // Si estamos en desempate, solo se puede votar a los que empataron
+    // Filtramos solo los jugadores que siguen vivos
+    $vivos = array_filter($datos['jugadores'], fn($j) => empty($j['eliminado']));
+    $idsVivos = array_column($vivos, 'id');
     $candidatosValidos = !empty($datos['candidatos_desempate']) ? $datos['candidatos_desempate'] : $idsVivos;
 
     if (!in_array($votanteId, $idsVivos) || !in_array($votadoId, $candidatosValidos)) {
@@ -20,42 +21,38 @@ modificarPartida(function($datos) use ($votanteId, $votadoId) {
     $datos['votos'][$votanteId] = $votadoId;
 
     // Cuando todos los jugadores vivos han votado
-    if (count($datos['votos']) >= count($datos['jugadores'])) {
+    if (count($datos['votos']) >= count($vivos)) {
         $conteo = array_count_values($datos['votos']);
         $maxVotos = max($conteo);
-
-        // Sacamos todos los IDs que hayan alcanzado el máximo de votos
         $empatados = array_keys($conteo, $maxVotos);
 
-        // CASO A: Hay empate (2 o más jugadores con el mismo máximo de votos)
+        // Empate: repetimos votación solo entre los empatados
         if (count($empatados) > 1) {
             $datos['candidatos_desempate'] = $empatados;
             $datos['votos'] = [];
             return $datos;
         }
 
-        // CASO B: Hay un único ganador de la votación
         $masVotadoId = $empatados[0];
         $datos['candidatos_desempate'] = [];
 
         if ($masVotadoId === $datos['impostor_id']) {
             $datos['estado'] = 'ULTIMA_OPORTUNIDAD';
         } else {
+            // Marcamos al inocente votado como eliminado (sin borrarlo del JSON)
             $nombreExpulsado = '';
-            foreach ($datos['jugadores'] as $j) {
+            foreach ($datos['jugadores'] as &$j) {
                 if ($j['id'] === $masVotadoId) {
+                    $j['eliminado'] = true;
                     $nombreExpulsado = $j['nombre'];
-                    break;
                 }
             }
+            unset($j);
 
-            $datos['jugadores'] = array_values(array_filter(
-                $datos['jugadores'],
-                fn($j) => $j['id'] !== $masVotadoId
-            ));
             $datos['votos'] = [];
+            $vivosRestantes = array_filter($datos['jugadores'], fn($j) => empty($j['eliminado']));
 
-            if (count($datos['jugadores']) >= 3) {
+            if (count($vivosRestantes) >= 3) {
                 foreach ($datos['jugadores'] as &$j) {
                     $j['quiere_votar'] = false;
                 }
