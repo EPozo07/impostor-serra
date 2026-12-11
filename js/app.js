@@ -2,10 +2,78 @@ let miId = sessionStorage.getItem('jugador_id') || '';
 let candidatoSeleccionado = null;
 let estadoActual = '';
 let enDesempateAnterior = false;
+let audioCtx = null;
 
 const params = new URLSearchParams(window.location.search);
 if (params.get('admin') === '1') {
     document.querySelector('#btn-admin-reset').classList.remove('oculto');
+}
+
+// Desbloquea el audio en móviles tras cualquier toque del usuario
+function desbloquearAudio() {
+    if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) {
+            audioCtx = new AudioContext();
+        }
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+    }
+}
+
+document.addEventListener('click', desbloquearAudio, { passive: true });
+document.addEventListener('touchstart', desbloquearAudio, { passive: true });
+
+// Sonido de tensión / interrogación estilo Impostor al empezar la votación
+function reproducirSonidoVotacion(esDesempate = false) {
+    try {
+        desbloquearAudio();
+        if (!audioCtx) return;
+
+        const ahora = audioCtx.currentTime;
+
+        // Golpe grave de impacto inicial ("¡DUN!")
+        const oscGrave = audioCtx.createOscillator();
+        const gainGrave = audioCtx.createGain();
+        oscGrave.type = 'sawtooth';
+        oscGrave.frequency.setValueAtTime(110, ahora);
+        oscGrave.frequency.exponentialRampToValueAtTime(55, ahora + 0.45);
+
+        gainGrave.gain.setValueAtTime(0.28, ahora);
+        gainGrave.gain.exponentialRampToValueAtTime(0.001, ahora + 0.5);
+
+        oscGrave.connect(gainGrave);
+        gainGrave.connect(audioCtx.destination);
+        oscGrave.start(ahora);
+        oscGrave.stop(ahora + 0.5);
+
+        // Notas de intriga / interrogación ascendentes
+        const notas = esDesempate ? [440, 523.25, 659.25] : [329.63, 392.00, 493.88, 622.25];
+        notas.forEach((freq, i) => {
+            const inicio = ahora + 0.12 + i * 0.14;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, inicio);
+            // Ligero deslizamiento hacia arriba en la última nota para dar tono de pregunta ("¿?")
+            if (i === notas.length - 1) {
+                osc.frequency.exponentialRampToValueAtTime(freq * 1.12, inicio + 0.35);
+            }
+
+            gain.gain.setValueAtTime(0.001, inicio);
+            gain.gain.linearRampToValueAtTime(0.22, inicio + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, inicio + 0.38);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(inicio);
+            osc.stop(inicio + 0.4);
+        });
+    } catch (e) {
+        console.warn('Audio bloqueado por el navegador:', e);
+    }
 }
 
 async function postJSON(url, body = {}) {
@@ -35,6 +103,7 @@ function mostrarErrorLogin(mensaje) {
 }
 
 document.querySelector('#btn-unirse').addEventListener('click', async () => {
+    desbloquearAudio();
     const nombre = document.querySelector('#input-nombre').value.trim();
     if (!nombre) return mostrarErrorLogin('⚠️ Escribe tu nombre para entrar.');
 
@@ -51,6 +120,7 @@ document.querySelector('#btn-unirse').addEventListener('click', async () => {
 });
 
 document.querySelector('#btn-listo').addEventListener('click', async (e) => {
+    desbloquearAudio();
     e.target.disabled = true;
     e.target.textContent = 'Esperando al resto...';
     await postJSON('api/listo.php', { jugador_id: miId });
@@ -58,6 +128,7 @@ document.querySelector('#btn-listo').addEventListener('click', async (e) => {
 });
 
 document.querySelector('#btn-hora-votar').addEventListener('click', async (e) => {
+    desbloquearAudio();
     e.target.disabled = true;
     await postJSON('api/votar_inicio.php', { jugador_id: miId });
     consultarEstado();
@@ -80,6 +151,7 @@ document.querySelector('#btn-enviar-palabra').addEventListener('click', async (e
 });
 
 document.querySelector('#btn-continuar').addEventListener('click', async (e) => {
+    desbloquearAudio();
     e.target.disabled = true;
     e.target.textContent = 'Esperando al resto...';
     await postJSON('api/continuar.php', { jugador_id: miId });
@@ -186,12 +258,19 @@ function renderizar(datos) {
         }
     }
 
-    // 3. VOTACIÓN (Solo salen jugadores vivos)
+    // 3. VOTACIÓN (Suena interrogación al entrar o al saltar desempate)
     else if (datos.estado === 'VOTACION') {
         mostrarVista('vista-votacion');
 
         const empatadosIds = datos.candidatos_desempate || [];
         const esDesempate = empatadosIds.length > 0;
+
+        // Dispara el sonido una sola vez al empezar la votación o al empezar el desempate
+        if (estadoActual !== 'VOTACION') {
+            reproducirSonidoVotacion(false);
+        } else if (esDesempate && !enDesempateAnterior) {
+            reproducirSonidoVotacion(true);
+        }
 
         if (esDesempate && !enDesempateAnterior) {
             candidatoSeleccionado = null;
@@ -243,7 +322,7 @@ function renderizar(datos) {
         }
     }
 
-    // 5. FIN DE PARTIDA (Muestra ganador, nombre del impostor, palabra y botón Continuar)
+    // 5. FIN DE PARTIDA
     else if (datos.estado === 'FIN_PARTIDA') {
         mostrarVista('vista-resultado');
         const banner = document.querySelector('#banner-resultado');
