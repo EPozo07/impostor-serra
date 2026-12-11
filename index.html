@@ -3,76 +3,72 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>El Impostor SerraInnova</title>
-    <link rel="stylesheet" href="css/estilos.css">
+    <title>El Impostor • SerraInnova</title>
+    <link rel="stylesheet" href="css/estilos.css?v=8">
 </head>
 <body>
-
-    <header class="cabecera">
+    <header>
         <h1>🎄 El Impostor</h1>
-        <p class="marca">SerraInnova Navidad</p>
-        <!-- Solo visible si entras con ?admin=1 en la URL por si hay que resetear la sala -->
-        <button id="btn-admin-reset" class="btn-reset oculto">🔄 Reiniciar Sala</button>
+        <p class="subtitulo-header">SerraInnova • Edición Navidad</p>
+        <button id="btn-admin-reset" class="btn-admin oculto" title="Reiniciar sala">🔄 Reiniciar Sala</button>
     </header>
 
-    <main class="contenedor-movil">
-        
-        <!-- VISTA 1: LOGIN -->
-        <section id="vista-login" class="tarjeta">
-            <h2>Únete a la partida</h2>
-            <p class="subtitulo">Escribe tu nombre para entrar:</p>
+    <main>
+        <!-- 1. PANTALLA DE LOGIN -->
+        <section id="vista-login">
+            <h2>Entrar a la sala</h2>
+            <p class="subtitulo">Escribe tu nombre para unirte a la partida</p>
             <input type="text" id="input-nombre" placeholder="Tu nombre..." maxlength="18" autocomplete="off">
-            <button id="btn-unirse" class="btn-azul">Entrar</button>
+            <button id="btn-unirse" class="btn-principal">🎅 Entrar</button>
         </section>
 
-        <!-- VISTA 2: LOBBY -->
-        <section id="vista-lobby" class="tarjeta oculto">
-            <h2>Sala de espera</h2>
-            <p class="subtitulo">Empezará cuando todos pulsen <strong>Listo</strong> (mín. 3):</p>
+        <!-- 2. SALA DE ESPERA (LOBBY) -->
+        <section id="vista-lobby" class="oculto">
+            <h2>Sala de Espera</h2>
+            <p class="subtitulo">Pulsa listo cuando estéis todos dentro (mínimo 3)</p>
             <ul id="lista-lobby" class="lista-jugadores"></ul>
-            <button id="btn-listo" class="btn-verde">✓ Estoy Listo</button>
+            <button id="btn-listo" class="btn-principal">✔ Estoy Listo</button>
         </section>
 
-        <!-- VISTA 3: JUGANDO -->
-        <section id="vista-juego" class="tarjeta oculto">
+        <!-- 3. PANTALLA DE JUEGO (ROL / PALABRA SECRETA) -->
+        <section id="vista-juego" class="oculto">
             <div id="caja-rol" class="caja-secreta"></div>
-            <p class="instrucciones">Dad pistas por turnos sin decir la palabra. Cuando todos estéis listos para acusar, pulsad el botón:</p>
-            <button id="btn-hora-votar" class="btn-rojo">🗳️ Hora de votar (0/0)</button>
+            <p class="subtitulo">Dad una pista por turnos sin desvelar la palabra</p>
+            <button id="btn-hora-votar" class="btn-principal">🗳️ Hora de votar</button>
         </section>
 
-        <!-- VISTA 4: VOTACIÓN -->
-        <section id="vista-votacion" class="tarjeta oculto">
+        <!-- 4. PANTALLA DE VOTACIÓN -->
+        <section id="vista-votacion" class="oculto">
             <h2>Votación</h2>
             <p class="subtitulo">¿Quién crees que es el impostor?</p>
-            <div id="grid-votacion" class="grid-votos"></div>
-            <p id="estado-votos" class="contador-info"></p>
-            <button id="btn-confirmar-voto" class="btn-verde" disabled>✓ Votar</button>
+            <p id="estado-votos" class="contador-estado">Votos: 0 de 0</p>
+            <div id="grid-votacion" class="grid-candidatos"></div>
+            <button id="btn-confirmar-voto" class="btn-principal" disabled>✔ Votar</button>
         </section>
 
-        <!-- VISTA 5: ÚLTIMA OPORTUNIDAD DEL IMPOSTOR -->
-        <section id="vista-adivinar" class="tarjeta oculto">
+        <!-- 5. ÚLTIMA OPORTUNIDAD DEL IMPOSTOR -->
+        <section id="vista-adivinar" class="oculto">
             <div id="panel-impostor-adivina" class="oculto">
-                <h2>¡Te han descubierto!</h2>
-                <p class="subtitulo">Última oportunidad: escribe la palabra secreta para ganar:</p>
-                <input type="text" id="input-adivinar" placeholder="PALABRA SECRETA..." class="input-mayus" autocomplete="off">
-                <button id="btn-enviar-palabra" class="btn-rojo">Comprobar palabra</button>
+                <h2>🕵️ ¡Te han pillado!</h2>
+                <p class="subtitulo">Adivina la palabra secreta para robar la victoria:</p>
+                <input type="text" id="input-adivinar" placeholder="Escribe la palabra..." autocomplete="off">
+                <button id="btn-enviar-palabra" class="btn-principal">🎯 Adivinar Palabra</button>
             </div>
+
             <div id="panel-esperando-impostor" class="oculto">
-                <h2>¡Cazado!</h2>
-                <p class="subtitulo">El impostor está intentando adivinar la palabra secreta...</p>
-                <div class="copo-girando">❄️</div>
+                <h2>⏳ Última oportunidad</h2>
+                <p class="subtitulo">Habéis descubierto al impostor. Está intentando adivinar la palabra secreta...</p>
             </div>
         </section>
 
-        <!-- VISTA 6: RESULTADO FINAL -->
-        <section id="vista-resultado" class="tarjeta oculto">
+        <!-- 6. RESULTADO FINAL Y CONTINUAR -->
+        <section id="vista-resultado" class="oculto">
             <div id="banner-resultado" class="banner-final"></div>
-            <p id="estado-continuar" class="contador-info"></p>
-            <button id="btn-continuar" class="btn-verde">Continuar</button>
+            <p id="estado-continuar" class="contador-estado">Listos para siguiente partida: 0 de 0</p>
+            <button id="btn-continuar" class="btn-principal">Continuar</button>
         </section>
-
     </main>
 
-    <script src="js/app.js"></script>
+    <script src="js/app.js?v=8"></script>
 </body>
 </html>

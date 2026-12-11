@@ -3,76 +3,122 @@ let candidatoSeleccionado = null;
 let estadoActual = '';
 let enDesempateAnterior = false;
 let audioCtx = null;
+let audioDesbloqueado = false;
 
 const params = new URLSearchParams(window.location.search);
 if (params.get('admin') === '1') {
     document.querySelector('#btn-admin-reset').classList.remove('oculto');
 }
 
-// Desbloquea el audio en móviles tras cualquier toque del usuario
+// Desbloqueo real de audio en iOS, Android y PC mediante pulso silencioso en el primer toque
 function desbloquearAudio() {
-    if (!audioCtx) {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (AudioContext) {
+    try {
+        if (!audioCtx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContext) return;
             audioCtx = new AudioContext();
         }
-    }
-    if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume();
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+        if (!audioDesbloqueado && audioCtx.state === 'running') {
+            const buffer = audioCtx.createBuffer(1, 1, 22050);
+            const source = audioCtx.createBufferSource();
+            source.buffer = buffer;
+            source.connect(audioCtx.destination);
+            source.start(0);
+            audioDesbloqueado = true;
+        }
+    } catch (e) {
+        console.warn('No se pudo desbloquear audio:', e);
     }
 }
 
-document.addEventListener('click', desbloquearAudio, { passive: true });
-document.addEventListener('touchstart', desbloquearAudio, { passive: true });
+['pointerdown', 'touchstart', 'click', 'keydown'].forEach(ev => {
+    document.addEventListener(ev, desbloquearAudio, { passive: true });
+});
 
-// Sonido de tensión / interrogación estilo Impostor al empezar la votación
-function reproducirSonidoVotacion(esDesempate = false) {
+// Efecto de tensión e interrogación estilo Impostor de 3 segundos
+async function reproducirSonidoVotacion(esDesempate = false) {
     try {
         desbloquearAudio();
         if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') {
+            await audioCtx.resume();
+        }
 
         const ahora = audioCtx.currentTime;
+        const duracionTotal = 3.0;
 
-        // Golpe grave de impacto inicial ("¡DUN!")
-        const oscGrave = audioCtx.createOscillator();
-        const gainGrave = audioCtx.createGain();
-        oscGrave.type = 'sawtooth';
-        oscGrave.frequency.setValueAtTime(110, ahora);
-        oscGrave.frequency.exponentialRampToValueAtTime(55, ahora + 0.45);
+        // 1. Fondo grave de tensión durante 3 segundos (estilo alarma/suspense)
+        const oscBajo = audioCtx.createOscillator();
+        const filtroBajo = audioCtx.createBiquadFilter();
+        const gainBajo = audioCtx.createGain();
 
-        gainGrave.gain.setValueAtTime(0.28, ahora);
-        gainGrave.gain.exponentialRampToValueAtTime(0.001, ahora + 0.5);
+        oscBajo.type = 'sawtooth';
+        oscBajo.frequency.setValueAtTime(110, ahora); // La2
+        oscBajo.frequency.linearRampToValueAtTime(82.41, ahora + 1.5); // Mi2
+        oscBajo.frequency.linearRampToValueAtTime(73.42, ahora + duracionTotal); // Re2
 
-        oscGrave.connect(gainGrave);
-        gainGrave.connect(audioCtx.destination);
-        oscGrave.start(ahora);
-        oscGrave.stop(ahora + 0.5);
+        filtroBajo.type = 'lowpass';
+        filtroBajo.frequency.setValueAtTime(420, ahora);
 
-        // Notas de intriga / interrogación ascendentes
-        const notas = esDesempate ? [440, 523.25, 659.25] : [329.63, 392.00, 493.88, 622.25];
-        notas.forEach((freq, i) => {
-            const inicio = ahora + 0.12 + i * 0.14;
+        gainBajo.gain.setValueAtTime(0.001, ahora);
+        gainBajo.gain.linearRampToValueAtTime(0.35, ahora + 0.08);
+        gainBajo.gain.setValueAtTime(0.28, ahora + 2.2);
+        gainBajo.gain.exponentialRampToValueAtTime(0.001, ahora + duracionTotal);
+
+        oscBajo.connect(filtroBajo);
+        filtroBajo.connect(gainBajo);
+        gainBajo.connect(audioCtx.destination);
+
+        oscBajo.start(ahora);
+        oscBajo.stop(ahora + duracionTotal);
+
+        // 2. Melodía de interrogación ("DUN - dun - dun - ¿DUUUUN?") repartida en los 3 segundos
+        const secuencia = esDesempate
+            ? [
+                { t: 0.05, f: 440.00, d: 0.45, slide: false },
+                { t: 0.55, f: 523.25, d: 0.45, slide: false },
+                { t: 1.05, f: 440.00, d: 0.45, slide: false },
+                { t: 1.60, f: 587.33, d: 1.30, slide: true }
+            ]
+            : [
+                { t: 0.05, f: 329.63, d: 0.50, slide: false }, // Mi4
+                { t: 0.60, f: 392.00, d: 0.50, slide: false }, // Sol4
+                { t: 1.15, f: 493.88, d: 0.55, slide: false }, // Si4
+                { t: 1.75, f: 466.16, d: 1.20, slide: true }   // Sib4 -> sube en tono de pregunta
+            ];
+
+        secuencia.forEach(nota => {
+            const inicio = ahora + nota.t;
             const osc = audioCtx.createOscillator();
+            const filtro = audioCtx.createBiquadFilter();
             const gain = audioCtx.createGain();
 
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(freq, inicio);
-            // Ligero deslizamiento hacia arriba en la última nota para dar tono de pregunta ("¿?")
-            if (i === notas.length - 1) {
-                osc.frequency.exponentialRampToValueAtTime(freq * 1.12, inicio + 0.35);
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(nota.f, inicio);
+
+            if (nota.slide) {
+                osc.frequency.exponentialRampToValueAtTime(nota.f * 1.22, inicio + nota.d * 0.85);
             }
 
-            gain.gain.setValueAtTime(0.001, inicio);
-            gain.gain.linearRampToValueAtTime(0.22, inicio + 0.03);
-            gain.gain.exponentialRampToValueAtTime(0.001, inicio + 0.38);
+            filtro.type = 'lowpass';
+            filtro.frequency.setValueAtTime(1400, inicio);
 
-            osc.connect(gain);
+            gain.gain.setValueAtTime(0.001, inicio);
+            gain.gain.linearRampToValueAtTime(0.24, inicio + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, inicio + nota.d);
+
+            osc.connect(filtro);
+            filtro.connect(gain);
             gain.connect(audioCtx.destination);
+
             osc.start(inicio);
-            osc.stop(inicio + 0.4);
+            osc.stop(inicio + nota.d + 0.02);
         });
     } catch (e) {
-        console.warn('Audio bloqueado por el navegador:', e);
+        console.warn('Error reproduciendo sonido:', e);
     }
 }
 
@@ -136,6 +182,7 @@ document.querySelector('#btn-hora-votar').addEventListener('click', async (e) =>
 
 document.querySelector('#btn-confirmar-voto').addEventListener('click', async (e) => {
     if (!candidatoSeleccionado) return;
+    desbloquearAudio();
     e.target.disabled = true;
     e.target.textContent = 'Voto enviado...';
     await postJSON('api/votar.php', { votante_id: miId, votado_id: candidatoSeleccionado });
@@ -193,7 +240,6 @@ function renderizar(datos) {
     const yo = datos.jugadores.find(j => j.id === miId);
     const vivos = datos.jugadores.filter(j => !j.eliminado);
 
-    // Si fui eliminado, espero mientras la partida siga activa; al llegar a FIN_PARTIDA paso al resultado
     if (yo && yo.eliminado && datos.estado !== 'FIN_PARTIDA' && datos.estado !== 'LOBBY') {
         mostrarVista('vista-resultado');
         const banner = document.querySelector('#banner-resultado');
@@ -258,14 +304,13 @@ function renderizar(datos) {
         }
     }
 
-    // 3. VOTACIÓN (Suena interrogación al entrar o al saltar desempate)
+    // 3. VOTACIÓN (Suena el efecto de 3 segundos al entrar o al saltar desempate)
     else if (datos.estado === 'VOTACION') {
         mostrarVista('vista-votacion');
 
         const empatadosIds = datos.candidatos_desempate || [];
         const esDesempate = empatadosIds.length > 0;
 
-        // Dispara el sonido una sola vez al empezar la votación o al empezar el desempate
         if (estadoActual !== 'VOTACION') {
             reproducirSonidoVotacion(false);
         } else if (esDesempate && !enDesempateAnterior) {
@@ -372,6 +417,7 @@ function renderizar(datos) {
 
 window.seleccionarVoto = function(id, yaVote) {
     if (yaVote) return;
+    desbloquearAudio();
     candidatoSeleccionado = id;
     document.querySelector('#btn-confirmar-voto').disabled = false;
     consultarEstado();
@@ -379,6 +425,7 @@ window.seleccionarVoto = function(id, yaVote) {
 
 document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && miId) {
+        desbloquearAudio();
         consultarEstado();
     }
 });
