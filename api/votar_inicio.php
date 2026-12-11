@@ -15,12 +15,14 @@ modificarPartida(function($datos) use ($jugadorId) {
     }
     unset($j);
 
+    // Solo cuentan los jugadores que siguen vivos
     $vivos = array_filter($datos['jugadores'], fn($j) => empty($j['eliminado']));
     $totalVivos = count($vivos);
-    $quierenVotar = count(array_filter($vivos, fn($j) => $j['quiere_votar']));
+    $quierenVotar = count(array_filter($vivos, fn($j) => !empty($j['quiere_votar'])));
 
     if ($totalVivos > 0 && $quierenVotar === $totalVivos) {
         $datos['votos'] = [];
+        $datos['candidatos_desempate'] = [];
         $datos['estado'] = 'VOTACION';
     }
 

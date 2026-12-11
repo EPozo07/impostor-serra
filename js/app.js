@@ -22,17 +22,31 @@ function mostrarVista(idVista) {
     document.querySelector(`#${idVista}`).classList.remove('oculto');
 }
 
+function mostrarErrorLogin(mensaje) {
+    let cajaError = document.querySelector('#error-login');
+    if (!cajaError) {
+        cajaError = document.createElement('p');
+        cajaError.id = 'error-login';
+        cajaError.style.cssText = 'background:#c62828;color:#fff;padding:10px;border-radius:8px;margin-top:12px;font-weight:bold;text-align:center;';
+        document.querySelector('#vista-login').appendChild(cajaError);
+    }
+    cajaError.textContent = mensaje;
+    cajaError.classList.remove('oculto');
+}
+
 document.querySelector('#btn-unirse').addEventListener('click', async () => {
     const nombre = document.querySelector('#input-nombre').value.trim();
-    if (!nombre) return alert('Escribe tu nombre para entrar.');
+    if (!nombre) return mostrarErrorLogin('⚠️ Escribe tu nombre para entrar.');
 
     const res = await postJSON('api/unirse.php', { nombre });
     if (res.ok) {
+        const cajaError = document.querySelector('#error-login');
+        if (cajaError) cajaError.classList.add('oculto');
         miId = res.jugador_id;
         sessionStorage.setItem('jugador_id', miId);
         consultarEstado();
     } else {
-        alert(res.error || 'No puedes entrar ahora mismo.');
+        mostrarErrorLogin(res.error || '⛔ No puedes entrar: la partida ya ha comenzado.');
     }
 });
 
@@ -107,17 +121,18 @@ function renderizar(datos) {
     const yo = datos.jugadores.find(j => j.id === miId);
     const vivos = datos.jugadores.filter(j => !j.eliminado);
 
-    // Si fui eliminado, espero mientras la ronda siga activa; al llegar a FIN_PARTIDA paso al resultado
+    // Si fui eliminado, espero mientras la partida siga activa; al llegar a FIN_PARTIDA paso al resultado
     if (yo && yo.eliminado && datos.estado !== 'FIN_PARTIDA' && datos.estado !== 'LOBBY') {
         mostrarVista('vista-resultado');
         const banner = document.querySelector('#banner-resultado');
         banner.className = 'banner-final banner-derrota';
         banner.innerHTML = `
             <h2>¡ELIMINADO!</h2>
-            <p>Te han expulsado en la votación y eras inocente. Espera a que termine la partida...</p>
+            <p>Te han expulsado en la votación y eras inocente. Espera a que termine la partida para jugar la siguiente...</p>
         `;
-        document.querySelector('#estado-continuar').textContent = `Jugadores vivos: ${vivos.length}`;
+        document.querySelector('#estado-continuar').textContent = `Jugadores vivos en ronda: ${vivos.length}`;
         document.querySelector('#btn-continuar').classList.add('oculto');
+        estadoActual = datos.estado;
         return;
     }
 
@@ -171,7 +186,7 @@ function renderizar(datos) {
         }
     }
 
-    // 3. VOTACIÓN
+    // 3. VOTACIÓN (Solo salen jugadores vivos)
     else if (datos.estado === 'VOTACION') {
         mostrarVista('vista-votacion');
 
@@ -228,7 +243,7 @@ function renderizar(datos) {
         }
     }
 
-    // 5. FIN DE PARTIDA (Aquí entran también los eliminados para ver quién ganó y darle a Continuar)
+    // 5. FIN DE PARTIDA (Todos ven el resultado final y pueden darle a Continuar)
     else if (datos.estado === 'FIN_PARTIDA') {
         mostrarVista('vista-resultado');
         const banner = document.querySelector('#banner-resultado');
