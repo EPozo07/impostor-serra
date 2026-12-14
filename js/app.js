@@ -4,6 +4,9 @@ let estadoActual = '';
 let enDesempateAnterior = false;
 let audioCtx = null;
 let audioDesbloqueado = false;
+let consultando = false;
+let fallosRegistro = 0;
+let temporizadorPolling = null;
 
 const params = new URLSearchParams(window.location.search);
 if (params.get('admin') === '1') {
@@ -154,6 +157,7 @@ document.querySelector('#btn-unirse').addEventListener('click', async () => {
         const cajaError = document.querySelector('#error-login');
         if (cajaError) cajaError.classList.add('oculto');
         miId = res.jugador_id;
+        fallosRegistro = 0;
         localStorage.setItem('jugador_id', miId);
         consultarEstado();
     } else {
@@ -226,26 +230,43 @@ document.querySelector('#btn-admin-reset').addEventListener('click', async () =>
     }
 });
 
+function programarSiguienteConsulta() {
+    clearTimeout(temporizadorPolling);
+    temporizadorPolling = setTimeout(consultarEstado, 1500);
+}
+
 async function consultarEstado() {
     if (!miId) {
         mostrarVista('vista-login');
+        programarSiguienteConsulta();
         return;
     }
 
+    if (consultando) return;
+    consultando = true;
+
     try {
-        const res = await fetch(`api/estado.php?jugador_id=${encodeURIComponent(miId)}`);
+        const res = await fetch(`api/estado.php?jugador_id=${encodeURIComponent(miId)}&t=${Date.now()}`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const datos = await res.json();
 
         if (!datos.registrado) {
-            localStorage.removeItem('jugador_id');
-            miId = '';
-            mostrarVista('vista-login');
-            return;
+            fallosRegistro++;
+            if (fallosRegistro >= 2) {
+                localStorage.removeItem('jugador_id');
+                miId = '';
+                fallosRegistro = 0;
+                mostrarVista('vista-login');
+            }
+        } else {
+            fallosRegistro = 0;
+            renderizar(datos);
         }
-
-        renderizar(datos);
     } catch (err) {
-        console.error('Error de conexión:', err);
+        console.warn('Microcorte de conexión, reintentando...', err);
+    } finally {
+        consultando = false;
+        programarSiguienteConsulta();
     }
 }
 
@@ -253,7 +274,6 @@ function renderizar(datos) {
     const yo = datos.jugadores.find(j => j.id === miId);
     const vivos = datos.jugadores.filter(j => !j.eliminado);
 
-    // Si fui eliminado, espero mientras la partida siga activa
     if (yo && yo.eliminado && datos.estado !== 'FIN_PARTIDA' && datos.estado !== 'LOBBY') {
         mostrarVista('vista-resultado');
         const banner = document.querySelector('#banner-resultado');
@@ -322,13 +342,13 @@ function renderizar(datos) {
             cajaTurno.innerHTML = `
                 <p style="font-size:0.95rem;">🗣️ Turno ${datos.turno_numero} de ${datos.total_turnos}:</p>
                 <p style="color:#ffd54f;font-weight:900;font-size:1.2rem;margin-top:4px;">${datos.turno_actual_nombre}</p>
-                <p style="font-size:0.85rem;opacity:0.85;margin-top:4px;">Escucha su pista...</p>
+                <p style="font-size:0.85rem;opacity:0.85;margin-top:4px;">Estate atento a lo que dice...</p>
             `;
             btnTurno.classList.add('oculto');
         }
     }
 
-    // 2.5. DECISIÓN: VOTAR O PASAR (Mayoría > 50%, repite si hay empate)
+    // 2.5. DECISIÓN: VOTAR O PASAR
     else if (datos.estado === 'DECISION_VOTAR') {
         mostrarVista('vista-decision');
 
@@ -480,4 +500,3 @@ document.addEventListener('visibilitychange', () => {
 });
 
 consultarEstado();
-setInterval(consultarEstado, 1500);

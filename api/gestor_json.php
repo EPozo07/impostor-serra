@@ -32,58 +32,47 @@ function generarTurnosVivos(&$datos) {
     $vivos = array_values(array_filter($datos['jugadores'], fn($j) => empty($j['eliminado'])));
     $ids = array_column($vivos, 'id');
     shuffle($ids);
-    $datos['orden_turnos'] = $ids;
+    $datos['orden_turnos'] =$ids;
     $datos['indice_turno'] = 0;
 }
 
-function expulsarJugador($datos, $jugadorId) {
-    $datos['jugadores'] = array_values(array_filter(
-        $datos['jugadores'],
-        fn($j) => $j['id'] !== $jugadorId
+function expulsarJugador($datos,$jugadorId) {
+    $datos['jugadores'] = array_values(array_filter($datos['jugadores'],
+        fn($j) => $j['id'] !==$jugadorId
     ));
     unset($datos['votos'][$jugadorId]);
     unset($datos['votos_decision'][$jugadorId]);
 
-    // Quitamos al desconectado de la cola de turnos si estaba
-    if (!empty($datos['orden_turnos'])) {
-        $posEliminado = array_search($jugadorId, $datos['orden_turnos']);
+    if (!empty($datos['orden_turnos'])) {$posEliminado = array_search($jugadorId,$datos['orden_turnos']);
         if ($posEliminado !== false) {
-            array_splice($datos['orden_turnos'], $posEliminado, 1);
-            if ($posEliminado < $datos['indice_turno'] && $datos['indice_turno'] > 0) {
-                $datos['indice_turno']--;
+            array_splice($datos['orden_turnos'],$posEliminado, 1);
+            if ($posEliminado <$datos['indice_turno'] && $datos['indice_turno'] > 0) {$datos['indice_turno']--;
             }
             if ($datos['estado'] === 'JUGANDO' && $datos['indice_turno'] >= count($datos['orden_turnos'])) {
-                $datos['votos_decision'] = [];
-                $datos['empate_decision'] = false;
+                $datos['votos_decision'] = [];$datos['empate_decision'] = false;
                 $datos['estado'] = 'DECISION_VOTAR';
             }
         }
     }
 
     if (!empty($datos['candidatos_desempate'])) {
-        $datos['candidatos_desempate'] = array_values(array_filter(
-            $datos['candidatos_desempate'],
-            fn($id) => $id !== $jugadorId
+        $datos['candidatos_desempate'] = array_values(array_filter($datos['candidatos_desempate'],
+            fn($id) => $id !==$jugadorId
         ));
     }
 
     if ($datos['estado'] !== 'LOBBY') {
         $vivos = array_filter($datos['jugadores'], fn($j) => empty($j['eliminado']));
-        if (count($vivos) < 3 || $jugadorId === $datos['impostor_id']) {
-            $datos['estado'] = 'LOBBY';
-            $datos['palabra_secreta'] = null;
+        if (count($vivos) < 3 || $jugadorId ===$datos['impostor_id']) {
+            $datos['estado'] = 'LOBBY';$datos['palabra_secreta'] = null;
             $datos['pista_impostor'] = null;
             $datos['impostor_id'] = null;
             $datos['ultimo_expulsado'] = null;
-            $datos['orden_turnos'] = [];
-            $datos['indice_turno'] = 0;
-            $datos['votos_decision'] = [];
-            $datos['empate_decision'] = false;
-            $datos['candidatos_desempate'] = [];
-            $datos['resultado_final'] = null;
+            $datos['orden_turnos'] = [];$datos['indice_turno'] = 0;
+            $datos['votos_decision'] = [];$datos['empate_decision'] = false;
+            $datos['candidatos_desempate'] = [];$datos['resultado_final'] = null;
             $datos['votos'] = [];
-            foreach ($datos['jugadores'] as &$j) {
-                $j['listo'] = false;
+            foreach ($datos['jugadores'] as &$j) {$j['listo'] = false;
                 $j['continuar'] = false;
                 $j['eliminado'] = false;
             }
@@ -96,13 +85,16 @@ function expulsarJugador($datos, $jugadorId) {
 function leerPartida() {
     if (!file_exists(RUTA_PARTIDA)) return estadoInicial();
 
-    $fp = fopen(RUTA_PARTIDA, 'r');
-    flock($fp, LOCK_SH);
+    // Usamos LOCK_EX también al leer para evitar leer el JSON a mitad de un ftruncate()
+    $fp = fopen(RUTA_PARTIDA, 'c+');
+    flock($fp, LOCK_EX);
     $contenido = stream_get_contents($fp);
     flock($fp, LOCK_UN);
     fclose($fp);
 
-    $datos = json_decode($contenido, true) ?? estadoInicial();
+    if (trim($contenido) === '') return estadoInicial();
+    $datos = json_decode($contenido, true);
+    if (!is_array($datos)) return estadoInicial();
 
     if (haCaducado($datos) && !empty($datos['jugadores'])) {
         return modificarPartida(fn() => estadoInicial());
@@ -110,21 +102,18 @@ function leerPartida() {
 
     // Solo comprobamos desconexiones por timeout si la partida ya ha empezado
     if ($datos['estado'] !== 'LOBBY') {
-        $ahora = time();
-        $hayDesconectados = false;
-        foreach ($datos['jugadores'] as $j) {
-            if (isset($j['ultimo_ping']) && ($ahora - $j['ultimo_ping']) > TIMEOUT_JUGADOR) {
-                $hayDesconectados = true;
+        $ahora = time();$hayDesconectados = false;
+        foreach ($datos['jugadores'] as$j) {
+            if (isset($j['ultimo_ping']) && ($ahora - $j['ultimo_ping']) > TIMEOUT_JUGADOR) {$hayDesconectados = true;
                 break;
             }
         }
 
         if ($hayDesconectados) {
             return modificarPartida(function($d) use ($ahora) {
-                if ($d['estado'] === 'LOBBY') return $d;
-                foreach ($d['jugadores'] as $j) {
-                    if (isset($j['ultimo_ping']) && ($ahora - $j['ultimo_ping']) > TIMEOUT_JUGADOR) {
-                        $d = expulsarJugador($d, $j['id']);
+                if ($d['estado'] === 'LOBBY') return$d;
+                foreach ($d['jugadores'] as$j) {
+                    if (isset($j['ultimo_ping']) && ($ahora - $j['ultimo_ping']) > TIMEOUT_JUGADOR) {$d = expulsarJugador($d,$j['id']);
                     }
                 }
                 return $d;
@@ -140,15 +129,14 @@ function modificarPartida(callable $callback) {
     if (!file_exists(RUTA_PARTIDA)) file_put_contents(RUTA_PARTIDA, json_encode(estadoInicial(), JSON_PRETTY_PRINT));
 
     $fp = fopen(RUTA_PARTIDA, 'c+');
-    flock($fp, LOCK_EX);
-    $datos = json_decode(stream_get_contents($fp), true) ?? estadoInicial();
+    flock($fp, LOCK_EX);$contenido = stream_get_contents($fp);$datos = ($contenido !== false && trim($contenido) !== '')
+        ? (json_decode($contenido, true) ?? estadoInicial())
+        : estadoInicial();
 
-    if (haCaducado($datos)) {
-        $datos = estadoInicial();
+    if (haCaducado($datos)) {$datos = estadoInicial();
     }
 
-    $datos = $callback($datos);
-    $datos['ultima_actividad'] = time();
+    $datos =$callback($datos);$datos['ultima_actividad'] = time();
 
     ftruncate($fp, 0);
     rewind($fp);
@@ -160,36 +148,25 @@ function modificarPartida(callable $callback) {
     return $datos;
 }
 
-function iniciarNuevaRonda($datos) {
-    $palabras = json_decode(file_get_contents(RUTA_PALABRAS), true);
-    $elegida = $palabras[array_rand($palabras)];
-    $impostor = $datos['jugadores'][array_rand($datos['jugadores'])];
+function iniciarNuevaRonda($datos) {$palabras = json_decode(file_get_contents(RUTA_PALABRAS), true);
+    $elegida =$palabras[array_rand($palabras)];$impostor = $datos['jugadores'][array_rand($datos['jugadores'])];
 
-    foreach ($datos['jugadores'] as &$j) {
-        $j['listo'] = false;
+    foreach ($datos['jugadores'] as &$j) {$j['listo'] = false;
         $j['continuar'] = false;
         $j['eliminado'] = false;
     }
     unset($j);
 
-    $datos['palabra_secreta'] = $elegida['palabra'];
-    $datos['pista_impostor'] = $elegida['pista'];
-    $datos['impostor_id'] = $impostor['id'];
-    $datos['ultimo_expulsado'] = null;
-    $datos['votos_decision'] = [];
-    $datos['empate_decision'] = false;
-    $datos['candidatos_desempate'] = [];
-    $datos['resultado_final'] = null;
+    $datos['palabra_secreta'] = $elegida['palabra'];$datos['pista_impostor'] = $elegida['pista'];$datos['impostor_id'] = $impostor['id'];$datos['ultimo_expulsado'] = null;
+    $datos['votos_decision'] = [];$datos['empate_decision'] = false;
+    $datos['candidatos_desempate'] = [];$datos['resultado_final'] = null;
     $datos['votos'] = [];
 
-    generarTurnosVivos($datos);
-    $datos['estado'] = 'JUGANDO';
+    generarTurnosVivos($datos);$datos['estado'] = 'JUGANDO';
     return $datos;
 }
 
-function normalizarTexto($texto) {
-    $texto = trim($texto);
-    $texto = str_replace(
+function normalizarTexto($texto) {$texto = trim($texto);$texto = str_replace(
         ['á', 'é', 'í', 'ó', 'ú', 'ü', 'ñ', 'Á', 'É', 'Í', 'Ó', 'Ú', 'Ü', 'Ñ'],
         ['A', 'E', 'I', 'O', 'U', 'U', 'N', 'A', 'E', 'I', 'O', 'U', 'U', 'N'],
         $texto
