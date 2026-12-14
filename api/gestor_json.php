@@ -52,7 +52,6 @@ function expulsarJugador($datos, $jugadorId) {
             if ($posEliminado < $datos['indice_turno'] && $datos['indice_turno'] > 0) {
                 $datos['indice_turno']--;
             }
-            // Si ya no quedan turnos pendientes en esta ronda, pasamos a decidir
             if ($datos['estado'] === 'JUGANDO' && $datos['indice_turno'] >= count($datos['orden_turnos'])) {
                 $datos['votos_decision'] = [];
                 $datos['empate_decision'] = false;
@@ -109,24 +108,28 @@ function leerPartida() {
         return modificarPartida(fn() => estadoInicial());
     }
 
-    $ahora = time();
-    $hayDesconectados = false;
-    foreach ($datos['jugadores'] as $j) {
-        if (isset($j['ultimo_ping']) && ($ahora - $j['ultimo_ping']) > TIMEOUT_JUGADOR) {
-            $hayDesconectados = true;
-            break;
-        }
-    }
-
-    if ($hayDesconectados) {
-        return modificarPartida(function($d) use ($ahora) {
-            foreach ($d['jugadores'] as $j) {
-                if (isset($j['ultimo_ping']) && ($ahora - $j['ultimo_ping']) > TIMEOUT_JUGADOR) {
-                    $d = expulsarJugador($d, $j['id']);
-                }
+    // Solo comprobamos desconexiones por timeout si la partida ya ha empezado
+    if ($datos['estado'] !== 'LOBBY') {
+        $ahora = time();
+        $hayDesconectados = false;
+        foreach ($datos['jugadores'] as $j) {
+            if (isset($j['ultimo_ping']) && ($ahora - $j['ultimo_ping']) > TIMEOUT_JUGADOR) {
+                $hayDesconectados = true;
+                break;
             }
-            return $d;
-        });
+        }
+
+        if ($hayDesconectados) {
+            return modificarPartida(function($d) use ($ahora) {
+                if ($d['estado'] === 'LOBBY') return $d;
+                foreach ($d['jugadores'] as $j) {
+                    if (isset($j['ultimo_ping']) && ($ahora - $j['ultimo_ping']) > TIMEOUT_JUGADOR) {
+                        $d = expulsarJugador($d, $j['id']);
+                    }
+                }
+                return $d;
+            });
+        }
     }
 
     return $datos;

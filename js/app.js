@@ -1,4 +1,4 @@
-let miId = sessionStorage.getItem('jugador_id') || '';
+let miId = localStorage.getItem('jugador_id') || '';
 let candidatoSeleccionado = null;
 let estadoActual = '';
 let enDesempateAnterior = false;
@@ -154,7 +154,7 @@ document.querySelector('#btn-unirse').addEventListener('click', async () => {
         const cajaError = document.querySelector('#error-login');
         if (cajaError) cajaError.classList.add('oculto');
         miId = res.jugador_id;
-        sessionStorage.setItem('jugador_id', miId);
+        localStorage.setItem('jugador_id', miId);
         consultarEstado();
     } else {
         mostrarErrorLogin(res.error || '⛔ No puedes entrar: la partida ya ha comenzado.');
@@ -221,7 +221,7 @@ document.querySelector('#btn-continuar').addEventListener('click', async (e) => 
 document.querySelector('#btn-admin-reset').addEventListener('click', async () => {
     if (confirm('¿Reiniciar sala y expulsar a todos?')) {
         await postJSON('api/reset.php');
-        sessionStorage.removeItem('jugador_id');
+        localStorage.removeItem('jugador_id');
         location.reload();
     }
 });
@@ -237,7 +237,7 @@ async function consultarEstado() {
         const datos = await res.json();
 
         if (!datos.registrado) {
-            sessionStorage.removeItem('jugador_id');
+            localStorage.removeItem('jugador_id');
             miId = '';
             mostrarVista('vista-login');
             return;
@@ -476,12 +476,6 @@ document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && miId) {
         desbloquearAudio();
         consultarEstado();
-    }
-});
-
-window.addEventListener('pagehide', () => {
-    if (miId) {
-        navigator.sendBeacon(`api/salir.php?jugador_id=${encodeURIComponent(miId)}`);
     }
 });
 
