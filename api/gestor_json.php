@@ -1,8 +1,8 @@
 <?php
 define('RUTA_PARTIDA', __DIR__ . '/../data/partida.json');
 define('RUTA_PALABRAS', __DIR__ . '/../data/palabras.json');
-define('TIEMPO_CADUCIDAD', 900); // 15 mins
-define('TIMEOUT_JUGADOR', 8); 
+define('TIEMPO_CADUCIDAD', 900); // 15 mins de sala inactiva
+define('TIMEOUT_JUGADOR', 180);  // 3 mins (aguanta pantallas bloqueadas)
 
 function estadoInicial() {
     return [
@@ -12,6 +12,10 @@ function estadoInicial() {
         "pista_impostor" => null,
         "impostor_id" => null,
         "ultimo_expulsado" => null,
+        "orden_turnos" => [],
+        "indice_turno" => 0,
+        "votos_decision" => [],
+        "empate_decision" => false,
         "candidatos_desempate" => [],
         "resultado_final" => null,
         "jugadores" => [],
@@ -24,12 +28,38 @@ function haCaducado($datos) {
     return (time() - $datos['ultima_actividad']) > TIEMPO_CADUCIDAD;
 }
 
+function generarTurnosVivos(&$datos) {
+    $vivos = array_values(array_filter($datos['jugadores'], fn($j) => empty($j['eliminado'])));
+    $ids = array_column($vivos, 'id');
+    shuffle($ids);
+    $datos['orden_turnos'] = $ids;
+    $datos['indice_turno'] = 0;
+}
+
 function expulsarJugador($datos, $jugadorId) {
     $datos['jugadores'] = array_values(array_filter(
         $datos['jugadores'],
         fn($j) => $j['id'] !== $jugadorId
     ));
     unset($datos['votos'][$jugadorId]);
+    unset($datos['votos_decision'][$jugadorId]);
+
+    // Quitamos al desconectado de la cola de turnos si estaba
+    if (!empty($datos['orden_turnos'])) {
+        $posEliminado = array_search($jugadorId, $datos['orden_turnos']);
+        if ($posEliminado !== false) {
+            array_splice($datos['orden_turnos'], $posEliminado, 1);
+            if ($posEliminado < $datos['indice_turno'] && $datos['indice_turno'] > 0) {
+                $datos['indice_turno']--;
+            }
+            // Si ya no quedan turnos pendientes en esta ronda, pasamos a decidir
+            if ($datos['estado'] === 'JUGANDO' && $datos['indice_turno'] >= count($datos['orden_turnos'])) {
+                $datos['votos_decision'] = [];
+                $datos['empate_decision'] = false;
+                $datos['estado'] = 'DECISION_VOTAR';
+            }
+        }
+    }
 
     if (!empty($datos['candidatos_desempate'])) {
         $datos['candidatos_desempate'] = array_values(array_filter(
@@ -46,12 +76,15 @@ function expulsarJugador($datos, $jugadorId) {
             $datos['pista_impostor'] = null;
             $datos['impostor_id'] = null;
             $datos['ultimo_expulsado'] = null;
+            $datos['orden_turnos'] = [];
+            $datos['indice_turno'] = 0;
+            $datos['votos_decision'] = [];
+            $datos['empate_decision'] = false;
             $datos['candidatos_desempate'] = [];
             $datos['resultado_final'] = null;
             $datos['votos'] = [];
             foreach ($datos['jugadores'] as &$j) {
                 $j['listo'] = false;
-                $j['quiere_votar'] = false;
                 $j['continuar'] = false;
                 $j['eliminado'] = false;
             }
@@ -131,7 +164,6 @@ function iniciarNuevaRonda($datos) {
 
     foreach ($datos['jugadores'] as &$j) {
         $j['listo'] = false;
-        $j['quiere_votar'] = false;
         $j['continuar'] = false;
         $j['eliminado'] = false;
     }
@@ -141,9 +173,13 @@ function iniciarNuevaRonda($datos) {
     $datos['pista_impostor'] = $elegida['pista'];
     $datos['impostor_id'] = $impostor['id'];
     $datos['ultimo_expulsado'] = null;
+    $datos['votos_decision'] = [];
+    $datos['empate_decision'] = false;
     $datos['candidatos_desempate'] = [];
     $datos['resultado_final'] = null;
     $datos['votos'] = [];
+
+    generarTurnosVivos($datos);
     $datos['estado'] = 'JUGANDO';
     return $datos;
 }

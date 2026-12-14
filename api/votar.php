@@ -9,7 +9,6 @@ $votadoId = $input['votado_id'] ?? '';
 modificarPartida(function($datos) use ($votanteId, $votadoId) {
     if ($datos['estado'] !== 'VOTACION') return $datos;
 
-    // Solo los jugadores vivos pueden votar y ser votados
     $vivos = array_values(array_filter($datos['jugadores'], fn($j) => empty($j['eliminado'])));
     $idsVivos = array_column($vivos, 'id');
     $candidatosValidos = !empty($datos['candidatos_desempate']) ? $datos['candidatos_desempate'] : $idsVivos;
@@ -25,7 +24,6 @@ modificarPartida(function($datos) use ($votanteId, $votadoId) {
         $maxVotos = max($conteo);
         $empatados = array_keys($conteo, $maxVotos);
 
-        // Si hay empate, repetimos votación solo entre los empatados
         if (count($empatados) > 1) {
             $datos['candidatos_desempate'] = $empatados;
             $datos['votos'] = [];
@@ -51,12 +49,8 @@ modificarPartida(function($datos) use ($votanteId, $votadoId) {
             $vivosRestantes = array_filter($datos['jugadores'], fn($j) => empty($j['eliminado']));
 
             if (count($vivosRestantes) >= 3) {
-                foreach ($datos['jugadores'] as &$j) {
-                    $j['quiere_votar'] = false;
-                }
-                unset($j);
-
                 $datos['ultimo_expulsado'] = $nombreExpulsado;
+                generarTurnosVivos($datos);
                 $datos['estado'] = 'JUGANDO';
             } else {
                 $datos['ultimo_expulsado'] = null;

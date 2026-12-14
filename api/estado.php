@@ -29,7 +29,21 @@ if ($registrado) {
 
 $esImpostor = ($jugadorId !== '' && $jugadorId === $datos['impostor_id']);
 
-// Solo revelamos quién era el impostor cuando la partida ya ha terminado
+// Calculamos a quién le toca hablar ahora
+$orden = $datos['orden_turnos'] ?? [];
+$idx = $datos['indice_turno'] ?? 0;
+$turnoActualId = $orden[$idx] ?? null;
+$turnoActualNombre = '';
+
+if ($turnoActualId) {
+    foreach ($datos['jugadores'] as $j) {
+        if ($j['id'] === $turnoActualId) {
+            $turnoActualNombre = $j['nombre'];
+            break;
+        }
+    }
+}
+
 $nombreImpostor = null;
 if ($datos['estado'] === 'FIN_PARTIDA' && !empty($datos['impostor_id'])) {
     foreach ($datos['jugadores'] as $j) {
@@ -49,6 +63,13 @@ echo json_encode([
     'nombre_impostor' => $nombreImpostor,
     'palabra_final' => ($datos['estado'] === 'FIN_PARTIDA') ? $datos['palabra_secreta'] : null,
     'ultimo_expulsado' => $datos['ultimo_expulsado'] ?? null,
+    'turno_actual_id' => $turnoActualId,
+    'turno_actual_nombre' => $turnoActualNombre,
+    'turno_numero' => $idx + 1,
+    'total_turnos' => count($orden),
+    'total_votos_decision' => count($datos['votos_decision'] ?? []),
+    'ya_decidi' => isset($datos['votos_decision'][$jugadorId]),
+    'empate_decision' => !empty($datos['empate_decision']),
     'candidatos_desempate' => $datos['candidatos_desempate'] ?? [],
     'resultado_final' => $datos['resultado_final'],
     'jugadores' => $datos['jugadores'],

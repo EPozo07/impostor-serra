@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>El Impostor • SerraInnova</title>
-    <link rel="stylesheet" href="css/estilos.css?v=9">
+    <link rel="stylesheet" href="css/estilos.css?v=11">
 </head>
 <body>
     <header class="cabecera">
@@ -14,7 +14,7 @@
     </header>
 
     <main class="contenedor-movil">
-    <!-- 1. PANTALLA DE LOGIN -->
+        <!-- 1. PANTALLA DE LOGIN -->
         <section id="vista-login" class="tarjeta">
             <h2>Entrar a la sala</h2>
             <p class="subtitulo">Escribe tu nombre para unirte a la partida</p>
@@ -30,11 +30,20 @@
             <button id="btn-listo" class="btn-verde">✔ Estoy Listo</button>
         </section>
 
-        <!-- 3. PANTALLA DE JUEGO (ROL / PALABRA SECRETA) -->
+        <!-- 3. PANTALLA DE JUEGO POR TURNOS -->
         <section id="vista-juego" class="tarjeta oculto">
             <div id="caja-rol" class="caja-secreta"></div>
-            <p class="instrucciones">Dad una pista por turnos sin desvelar la palabra</p>
-            <button id="btn-hora-votar" class="btn-rojo">🗳️ Hora de votar</button>
+            <div id="caja-turno" style="margin: 8px 14px 14px; padding: 12px; border-radius: 12px; background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.2);"></div>
+            <button id="btn-terminar-turno" class="btn-verde oculto">✔ Ya he dicho mi palabra</button>
+        </section>
+
+        <!-- 3.5. DECISIÓN: VOTAR O PASAR -->
+        <section id="vista-decision" class="tarjeta oculto">
+            <h2>¿Qué hacemos?</h2>
+            <p id="subtitulo-decision" class="subtitulo">Todos habéis dicho vuestra palabra</p>
+            <p id="estado-decision" class="contador-info">Respuestas: 0 de 0</p>
+            <button id="btn-decidir-votar" class="btn-rojo">🗳️ Ir a votar</button>
+            <button id="btn-decidir-pasar" class="btn-azul">⏭️ Pasar (otra ronda de palabras)</button>
         </section>
 
         <!-- 4. PANTALLA DE VOTACIÓN -->
@@ -70,6 +79,6 @@
         </section>
     </main>
 
-    <script src="js/app.js?v=9"></script>
+    <script src="js/app.js?v=11"></script>
 </body>
 </html>

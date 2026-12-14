@@ -10,7 +10,6 @@ if (params.get('admin') === '1') {
     document.querySelector('#btn-admin-reset').classList.remove('oculto');
 }
 
-// Desbloqueo real de audio en iOS, Android y PC mediante pulso silencioso en el primer toque
 function desbloquearAudio() {
     try {
         if (!audioCtx) {
@@ -38,7 +37,6 @@ function desbloquearAudio() {
     document.addEventListener(ev, desbloquearAudio, { passive: true });
 });
 
-// Efecto de tensión e interrogación estilo Impostor de 3 segundos
 async function reproducirSonidoVotacion(esDesempate = false) {
     try {
         desbloquearAudio();
@@ -50,15 +48,14 @@ async function reproducirSonidoVotacion(esDesempate = false) {
         const ahora = audioCtx.currentTime;
         const duracionTotal = 3.0;
 
-        // 1. Fondo grave de tensión durante 3 segundos (estilo alarma/suspense)
         const oscBajo = audioCtx.createOscillator();
         const filtroBajo = audioCtx.createBiquadFilter();
         const gainBajo = audioCtx.createGain();
 
         oscBajo.type = 'sawtooth';
-        oscBajo.frequency.setValueAtTime(110, ahora); // La2
-        oscBajo.frequency.linearRampToValueAtTime(82.41, ahora + 1.5); // Mi2
-        oscBajo.frequency.linearRampToValueAtTime(73.42, ahora + duracionTotal); // Re2
+        oscBajo.frequency.setValueAtTime(110, ahora);
+        oscBajo.frequency.linearRampToValueAtTime(82.41, ahora + 1.5);
+        oscBajo.frequency.linearRampToValueAtTime(73.42, ahora + duracionTotal);
 
         filtroBajo.type = 'lowpass';
         filtroBajo.frequency.setValueAtTime(420, ahora);
@@ -75,7 +72,6 @@ async function reproducirSonidoVotacion(esDesempate = false) {
         oscBajo.start(ahora);
         oscBajo.stop(ahora + duracionTotal);
 
-        // 2. Melodía de interrogación ("DUN - dun - dun - ¿DUUUUN?") repartida en los 3 segundos
         const secuencia = esDesempate
             ? [
                 { t: 0.05, f: 440.00, d: 0.45, slide: false },
@@ -84,10 +80,10 @@ async function reproducirSonidoVotacion(esDesempate = false) {
                 { t: 1.60, f: 587.33, d: 1.30, slide: true }
             ]
             : [
-                { t: 0.05, f: 329.63, d: 0.50, slide: false }, // Mi4
-                { t: 0.60, f: 392.00, d: 0.50, slide: false }, // Sol4
-                { t: 1.15, f: 493.88, d: 0.55, slide: false }, // Si4
-                { t: 1.75, f: 466.16, d: 1.20, slide: true }   // Sib4 -> sube en tono de pregunta
+                { t: 0.05, f: 329.63, d: 0.50, slide: false },
+                { t: 0.60, f: 392.00, d: 0.50, slide: false },
+                { t: 1.15, f: 493.88, d: 0.55, slide: false },
+                { t: 1.75, f: 466.16, d: 1.20, slide: true }
             ];
 
         secuencia.forEach(nota => {
@@ -141,7 +137,7 @@ function mostrarErrorLogin(mensaje) {
     if (!cajaError) {
         cajaError = document.createElement('p');
         cajaError.id = 'error-login';
-        cajaError.style.cssText = 'background:#c62828;color:#fff;padding:10px;border-radius:8px;margin-top:12px;font-weight:bold;text-align:center;';
+        cajaError.style.cssText = 'background:#c62828;color:#fff;padding:10px;border-radius:8px;margin:10px 14px 4px;font-weight:bold;text-align:center;';
         document.querySelector('#vista-login').appendChild(cajaError);
     }
     cajaError.textContent = mensaje;
@@ -173,10 +169,27 @@ document.querySelector('#btn-listo').addEventListener('click', async (e) => {
     consultarEstado();
 });
 
-document.querySelector('#btn-hora-votar').addEventListener('click', async (e) => {
+document.querySelector('#btn-terminar-turno').addEventListener('click', async (e) => {
     desbloquearAudio();
     e.target.disabled = true;
-    await postJSON('api/votar_inicio.php', { jugador_id: miId });
+    e.target.textContent = 'Pasando turno...';
+    await postJSON('api/siguiente_turno.php', { jugador_id: miId });
+    consultarEstado();
+});
+
+document.querySelector('#btn-decidir-votar').addEventListener('click', async () => {
+    desbloquearAudio();
+    document.querySelector('#btn-decidir-votar').disabled = true;
+    document.querySelector('#btn-decidir-pasar').disabled = true;
+    await postJSON('api/decidir_votar.php', { jugador_id: miId, opcion: 'VOTAR' });
+    consultarEstado();
+});
+
+document.querySelector('#btn-decidir-pasar').addEventListener('click', async () => {
+    desbloquearAudio();
+    document.querySelector('#btn-decidir-votar').disabled = true;
+    document.querySelector('#btn-decidir-pasar').disabled = true;
+    await postJSON('api/decidir_votar.php', { jugador_id: miId, opcion: 'PASAR' });
     consultarEstado();
 });
 
@@ -240,6 +253,7 @@ function renderizar(datos) {
     const yo = datos.jugadores.find(j => j.id === miId);
     const vivos = datos.jugadores.filter(j => !j.eliminado);
 
+    // Si fui eliminado, espero mientras la partida siga activa
     if (yo && yo.eliminado && datos.estado !== 'FIN_PARTIDA' && datos.estado !== 'LOBBY') {
         mostrarVista('vista-resultado');
         const banner = document.querySelector('#banner-resultado');
@@ -273,7 +287,7 @@ function renderizar(datos) {
         }
     }
 
-    // 2. JUGANDO
+    // 2. JUGANDO POR TURNOS AL AZAR
     else if (datos.estado === 'JUGANDO') {
         mostrarVista('vista-juego');
         candidatoSeleccionado = null;
@@ -292,19 +306,54 @@ function renderizar(datos) {
             caja.innerHTML = `${avisoExpulsado}<p>🎅 Tu palabra secreta es:</p><div class="palabra-grande">${datos.palabra}</div>`;
         }
 
-        const quierenVotar = vivos.filter(j => j.quiere_votar).length;
-        const btnVotar = document.querySelector('#btn-hora-votar');
+        const esMiTurno = (datos.turno_actual_id === miId);
+        const cajaTurno = document.querySelector('#caja-turno');
+        const btnTurno = document.querySelector('#btn-terminar-turno');
 
-        if (yo && yo.quiere_votar) {
-            btnVotar.disabled = true;
-            btnVotar.textContent = `⏳ Esperando votación (${quierenVotar}/${vivos.length})`;
+        if (esMiTurno) {
+            cajaTurno.innerHTML = `
+                <p style="color:#ffd54f;font-weight:900;font-size:1.15rem;">🎤 ¡ES TU TURNO! (${datos.turno_numero}/${datos.total_turnos})</p>
+                <p style="font-size:0.9rem;margin-top:4px;">Di tu palabra en voz alta y pulsa el botón de abajo.</p>
+            `;
+            btnTurno.classList.remove('oculto');
+            btnTurno.disabled = false;
+            btnTurno.textContent = '✔ Ya he dicho mi palabra';
         } else {
-            btnVotar.disabled = false;
-            btnVotar.textContent = `🗳️ Hora de votar (${quierenVotar}/${vivos.length})`;
+            cajaTurno.innerHTML = `
+                <p style="font-size:0.95rem;">🗣️ Turno ${datos.turno_numero} de ${datos.total_turnos}:</p>
+                <p style="color:#ffd54f;font-weight:900;font-size:1.2rem;margin-top:4px;">${datos.turno_actual_nombre}</p>
+                <p style="font-size:0.85rem;opacity:0.85;margin-top:4px;">Escucha su pista...</p>
+            `;
+            btnTurno.classList.add('oculto');
         }
     }
 
-    // 3. VOTACIÓN (Suena el efecto de 3 segundos al entrar o al saltar desempate)
+    // 2.5. DECISIÓN: VOTAR O PASAR (Mayoría > 50%, repite si hay empate)
+    else if (datos.estado === 'DECISION_VOTAR') {
+        mostrarVista('vista-decision');
+
+        const subDecision = document.querySelector('#subtitulo-decision');
+        if (datos.empate_decision) {
+            subDecision.innerHTML = '<span style="color:#ffd54f;font-weight:bold;">⚖️ ¡Ha quedado empate! Volved a votar si queréis acusar o pasar:</span>';
+        } else {
+            subDecision.textContent = 'Todos habéis dicho vuestra palabra. ¿Votamos o seguimos otra ronda?';
+        }
+
+        document.querySelector('#estado-decision').textContent = `Votos: ${datos.total_votos_decision} de ${vivos.length}`;
+
+        const btnVotar = document.querySelector('#btn-decidir-votar');
+        const btnPasar = document.querySelector('#btn-decidir-pasar');
+
+        if (datos.ya_decidi) {
+            btnVotar.disabled = true;
+            btnPasar.disabled = true;
+        } else {
+            btnVotar.disabled = false;
+            btnPasar.disabled = false;
+        }
+    }
+
+    // 3. VOTACIÓN DE SOSPECHOSOS
     else if (datos.estado === 'VOTACION') {
         mostrarVista('vista-votacion');
 
