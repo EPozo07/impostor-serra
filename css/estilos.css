@@ -124,7 +124,6 @@ body::after {
   position: relative;
   border-radius: 22px;
   padding: 10px;
-  /* Borde exterior tipo bastón de caramelo */
   background: repeating-linear-gradient(
     -45deg,
     #c62828 0px,
@@ -154,7 +153,6 @@ body::after {
   z-index: 2;
 }
 
-/* Fondo interior oscuro/verde pizarra mediante pseudo-elemento */
 .tarjeta::after {
   content: "";
   position: absolute;
@@ -165,7 +163,6 @@ body::after {
   z-index: 1;
 }
 
-/* Espaciado interno para que los elementos respiren dentro del marco */
 .tarjeta h2 {
   padding-top: 10px;
   font-size: 1.7rem;
@@ -209,7 +206,7 @@ input[type="text"]:focus {
   letter-spacing: 1px;
 }
 
-/* Botones redondeados estilo carteles de la imagen ("Continuar") */
+/* Botones redondeados */
 button {
   width: calc(100% - 24px);
   margin: 0 auto 10px;
@@ -356,7 +353,7 @@ button:disabled {
   100% { transform: rotate(360deg); }
 }
 
-/* BANNERS DE VICTORIA Y DERROTA IGUALES A LA HOJA */
+/* BANNERS DE VICTORIA Y DERROTA */
 .banner-final {
   margin: 4px 4px 12px;
   padding: 20px 14px 18px;
@@ -364,7 +361,6 @@ button:disabled {
   position: relative;
 }
 
-/* Victoria: fondo verde pizarra con destellos */
 .banner-victoria {
   background:
     radial-gradient(circle at 20% 30%, rgba(255, 213, 79, 0.22), transparent 35%),
@@ -373,7 +369,6 @@ button:disabled {
   border: 2px solid #81c784;
 }
 
-/* Derrota: fondo rojo navideño intenso */
 .banner-derrota {
   background:
     radial-gradient(circle at 25% 35%, rgba(255, 255, 255, 0.14), transparent 35%),
@@ -398,7 +393,6 @@ button:disabled {
   line-height: 1.35;
 }
 
-/* Pastilla crema/pergamino: "Eras un jugador" / "Eras el Impostor" */
 .etiqueta-rol {
   display: inline-block;
   background: #f5ebd6;
