@@ -4,13 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>El Impostor • SerraInnova</title>
-    <link rel="stylesheet" href="css/estilos.css?v=13">
+    <link rel="stylesheet" href="css/estilos.css?v=14">
 </head>
 <body>
     <header class="cabecera">
         <h1>🎄 El Impostor</h1>
         <span class="marca">SerraInnova • Edición Navidad</span>
-        <button id="btn-admin-reset" class="btn-reset oculto" title="Reiniciar sala">🔄 Reiniciar Sala</button>
+        <div style="display:flex; gap:8px; justify-content:center; margin-top:8px;">
+            <button id="btn-salir-sala" class="btn-reset oculto" style="margin:0; background:#ef5350; color:#fff;" title="Salir de la partida">🚪 Salir</button>
+            <button id="btn-admin-reset" class="btn-reset oculto" style="margin:0;" title="Reiniciar sala">🔄 Reiniciar Sala</button>
+        </div>
     </header>
 
     <main class="contenedor-movil">
@@ -79,6 +82,6 @@
         </section>
     </main>
 
-    <script src="js/app.js?v=13"></script>
+    <script src="js/app.js?v=14"></script>
 </body>
 </html>

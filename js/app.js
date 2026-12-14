@@ -133,6 +133,15 @@ async function postJSON(url, body = {}) {
 function mostrarVista(idVista) {
     document.querySelectorAll('main section').forEach(sec => sec.classList.add('oculto'));
     document.querySelector(`#${idVista}`).classList.remove('oculto');
+
+    const btnSalir = document.querySelector('#btn-salir-sala');
+    if (btnSalir) {
+        if (idVista === 'vista-login') {
+            btnSalir.classList.add('oculto');
+        } else {
+            btnSalir.classList.remove('oculto');
+        }
+    }
 }
 
 function mostrarErrorLogin(mensaje) {
@@ -163,6 +172,15 @@ document.querySelector('#btn-unirse').addEventListener('click', async () => {
     } else {
         mostrarErrorLogin(res.error || '⛔ No puedes entrar: la partida ya ha comenzado.');
     }
+});
+
+document.querySelector('#btn-salir-sala').addEventListener('click', async () => {
+    if (!miId) return;
+    const idSalir = miId;
+    miId = '';
+    localStorage.removeItem('jugador_id');
+    mostrarVista('vista-login');
+    await postJSON('api/salir.php', { jugador_id: idSalir });
 });
 
 document.querySelector('#btn-listo').addEventListener('click', async (e) => {
@@ -496,6 +514,13 @@ document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && miId) {
         desbloquearAudio();
         consultarEstado();
+    }
+});
+
+// Al cerrar la pestaña o salir de la página en PC/navegador avisa al servidor
+window.addEventListener('beforeunload', () => {
+    if (miId) {
+        navigator.sendBeacon(`api/salir.php?jugador_id=${encodeURIComponent(miId)}`);
     }
 });
 
